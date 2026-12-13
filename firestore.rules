@@ -1,0 +1,42 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    function signedIn() { return request.auth != null; }
+    function isElder(elderId) { return request.auth.uid == elderId; }
+    function isMember(elderId) {
+      return exists(/databases/$(database)/documents/elders/$(elderId)/members/$(request.auth.uid));
+    }
+    function canAccess(elderId) { return signedIn() && (isElder(elderId) || isMember(elderId)); }
+
+    // 每個人只能讀寫自己的身分資料
+    match /users/{uid} {
+      allow read, write: if signedIn() && request.auth.uid == uid;
+    }
+
+    // 配對碼：長輩建立；家人只能用「完整號碼」讀單一筆（不能列出全部）
+    match /pairing_codes/{code} {
+      allow get: if signedIn();
+      allow create: if signedIn() && request.resource.data.elderId == request.auth.uid;
+      allow update, delete: if signedIn() && resource.data.elderId == request.auth.uid
+                            && request.resource.data.elderId == request.auth.uid;
+    }
+
+    // 長輩的所有資料：只有長輩本人與已連結的家人能存取
+    match /elders/{elderId} {
+      allow read, write: if canAccess(elderId);
+
+      // 家人加入：必須持有這位長輩的有效配對碼
+      match /members/{memberUid} {
+        allow read, delete: if canAccess(elderId);
+        allow create: if signedIn() && memberUid == request.auth.uid
+          && get(/databases/$(database)/documents/pairing_codes/$(request.resource.data.code)).data.elderId == elderId
+          && get(/databases/$(database)/documents/pairing_codes/$(request.resource.data.code)).data.expiresAt > request.time;
+      }
+
+      match /{sub}/{docId} {
+        allow read, write: if canAccess(elderId);
+      }
+    }
+  }
+}

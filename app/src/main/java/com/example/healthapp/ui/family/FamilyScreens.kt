@@ -1,0 +1,439 @@
+package com.example.healthapp.ui.family
+
+import android.app.Application
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.FlowRow
+import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.imePadding
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.LinearProgressIndicator
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
+import androidx.compose.material3.TimePicker
+import androidx.compose.material3.TimePickerDefaults
+import androidx.compose.material3.rememberTimePickerState
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.unit.dp
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import androidx.lifecycle.viewmodel.compose.viewModel
+import androidx.navigation.compose.NavHost
+import androidx.navigation.compose.composable
+import androidx.navigation.compose.rememberNavController
+import com.example.healthapp.data.Medication
+import com.example.healthapp.data.SlotStatus
+import com.example.healthapp.data.Stickers
+import com.example.healthapp.data.formatTime
+import com.example.healthapp.ui.components.ClayButton
+import com.example.healthapp.ui.components.ClayCard
+import com.example.healthapp.ui.components.ClayChip
+import com.example.healthapp.ui.components.RequestNotificationPermission
+import com.example.healthapp.ui.components.SectionTitle
+import com.example.healthapp.ui.components.SlotRow
+import com.example.healthapp.ui.components.chineseDate
+import com.example.healthapp.ui.components.plantFor
+import com.example.healthapp.ui.onboarding.ClayField
+import com.example.healthapp.ui.theme.Clay
+import kotlinx.coroutines.delay
+
+/** 家人端：首頁 → 藥品清單 → 新增／編輯藥品 */
+@Composable
+fun FamilyApp(elderId: String, onResetRole: () -> Unit) {
+    val app = LocalContext.current.applicationContext as Application
+    val vm: FamilyViewModel = viewModel(key = "family_$elderId") { FamilyViewModel(app, elderId) }
+    val nav = rememberNavController()
+    RequestNotificationPermission()
+    NavHost(nav, startDestination = "home") {
+        composable("home") {
+            FamilyHomeScreen(vm, onManageMeds = { nav.navigate("meds") }, onResetRole = onResetRole)
+        }
+        composable("meds") {
+            MedicationListScreen(vm, onBack = { nav.popBackStack() }, onEdit = { id -> nav.navigate("edit/${id.ifBlank { "new" }}") })
+        }
+        composable("edit/{id}") { entry ->
+            val id = entry.arguments?.getString("id").orEmpty()
+            MedicationEditScreen(vm, medId = if (id == "new") "" else id, onDone = { nav.popBackStack() })
+        }
+    }
+}
+
+@OptIn(ExperimentalLayoutApi::class)
+@Composable
+fun FamilyHomeScreen(vm: FamilyViewModel, onManageMeds: () -> Unit, onResetRole: () -> Unit) {
+    val ui by vm.ui.collectAsStateWithLifecycle()
+    FamilyHomeContent(
+        ui = ui,
+        onSendCheer = vm::sendCheer,
+        onManageMeds = onManageMeds,
+        onSetElderName = vm::setElderName,
+        onResetRole = onResetRole,
+    )
+}
+
+/** 純畫面（不碰資料庫），方便 Android Studio 預覽與截圖測試 */
+@OptIn(ExperimentalLayoutApi::class)
+@Composable
+fun FamilyHomeContent(
+    ui: FamilyUi,
+    onSendCheer: (sticker: String, message: String) -> Unit,
+    onManageMeds: () -> Unit,
+    onSetElderName: (String) -> Unit,
+    onResetRole: () -> Unit,
+) {
+    val name = ui.profile.displayName()
+    val done = ui.slots.count { it.status == SlotStatus.DONE }
+    val missed = ui.slots.filter { it.status == SlotStatus.MISSED }
+    val streak = ui.profile.effectiveStreak(ui.now.toLocalDate())
+    var showSettings by remember { mutableStateOf(false) }
+    var cheerMessage by remember { mutableStateOf("") }
+    var sentText by remember { mutableStateOf<String?>(null) }
+
+    LaunchedEffect(sentText) {
+        if (sentText != null) {
+            delay(3_000)
+            sentText = null
+        }
+    }
+
+    LazyColumn(
+        Modifier.fillMaxSize().imePadding(),
+        contentPadding = PaddingValues(horizontal = 20.dp, vertical = 16.dp),
+        verticalArrangement = Arrangement.spacedBy(16.dp),
+    ) {
+        item {
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Column(Modifier.weight(1f)) {
+                    Text("$name 今天的狀況", style = MaterialTheme.typography.headlineMedium, fontWeight = FontWeight.Bold, color = Clay.Ink)
+                    Text(chineseDate(ui.now.toLocalDate()), style = MaterialTheme.typography.bodyLarge, color = Clay.InkSoft)
+                }
+                TextButton(onClick = { showSettings = true }) { Text("⚙️", style = MaterialTheme.typography.headlineSmall) }
+            }
+        }
+
+        if (missed.isNotEmpty()) {
+            item {
+                ClayCard(color = Clay.CoralSoft, modifier = Modifier.fillMaxWidth()) {
+                    Text("⚠️ ${missed.joinToString("、") { it.time }} 的藥還沒吃", style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold, color = Clay.CoralInk)
+                    Text("要不要打個電話關心一下？", style = MaterialTheme.typography.bodyMedium, color = Clay.Ink)
+                }
+            }
+        }
+
+        item {
+            ClayCard(color = Clay.Surface, modifier = Modifier.fillMaxWidth()) {
+                if (!ui.loaded) {
+                    Text("讀取中…", style = MaterialTheme.typography.titleLarge, color = Clay.InkSoft)
+                } else if (ui.slots.isEmpty()) {
+                    Text("還沒有設定藥品", style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold, color = Clay.Ink)
+                    Text("新增藥品後，時間到了 $name 的手機就會提醒。", style = MaterialTheme.typography.bodyMedium, color = Clay.InkSoft)
+                } else {
+                    Row(verticalAlignment = Alignment.Bottom) {
+                        Text("$done", style = MaterialTheme.typography.displayMedium, fontWeight = FontWeight.Bold, color = Clay.GreenInk)
+                        Text(" / ${ui.slots.size} 次", style = MaterialTheme.typography.titleLarge, color = Clay.InkSoft, modifier = Modifier.padding(bottom = 8.dp))
+                        Spacer(Modifier.weight(1f))
+                        val (plant, _) = plantFor(streak)
+                        Text("$plant 連續 $streak 天", style = MaterialTheme.typography.titleMedium, color = Clay.GreenInk, modifier = Modifier.padding(bottom = 8.dp))
+                    }
+                    Text("今天已按時吃藥", style = MaterialTheme.typography.bodyMedium, color = Clay.InkSoft)
+                    Spacer(Modifier.height(10.dp))
+                    LinearProgressIndicator(
+                        progress = { if (ui.slots.isEmpty()) 0f else done.toFloat() / ui.slots.size },
+                        color = Clay.Green, trackColor = Clay.GreenSoft,
+                        modifier = Modifier.fillMaxWidth().height(10.dp),
+                    )
+                }
+                Spacer(Modifier.height(16.dp))
+                ClayButton("管理藥品", emoji = "💊", onClick = onManageMeds, color = Clay.Green, minHeight = 60.dp,
+                    textStyle = MaterialTheme.typography.titleMedium, modifier = Modifier.fillMaxWidth())
+            }
+        }
+
+        if (ui.slots.isNotEmpty()) {
+            item { SectionTitle("今天的時段") }
+            items(ui.slots, key = { it.time }) { SlotRow(it) }
+        }
+
+        item { SectionTitle("傳鼓勵給 $name") }
+        item {
+            ClayCard(color = Clay.Lavender, modifier = Modifier.fillMaxWidth()) {
+                Stickers.all.chunked(2).forEach { row ->
+                    Row(horizontalArrangement = Arrangement.spacedBy(12.dp), modifier = Modifier.padding(vertical = 6.dp)) {
+                        row.forEach { s ->
+                            ClayButton(
+                                s.text, emoji = s.emoji, color = Clay.Surface, contentColor = Clay.LavenderInk, minHeight = 60.dp,
+                                textStyle = MaterialTheme.typography.titleSmall, modifier = Modifier.weight(1f),
+                                onClick = {
+                                    onSendCheer(s.key, cheerMessage)
+                                    cheerMessage = ""
+                                    sentText = "已送出 ${s.emoji}，$name 打開 App 時會看到並聽到"
+                                },
+                            )
+                        }
+                    }
+                }
+                Spacer(Modifier.height(12.dp))
+                ClayField("想說的話（可不填）", cheerMessage, { cheerMessage = it })
+                sentText?.let {
+                    Spacer(Modifier.height(8.dp))
+                    Text(it, style = MaterialTheme.typography.bodyMedium, color = Clay.LavenderInk)
+                }
+            }
+        }
+    }
+
+    if (showSettings) {
+        FamilySettingsDialog(onSetElderName, currentName = ui.profile.name, members = ui.members.map { it.name }, onResetRole = onResetRole, onDismiss = { showSettings = false })
+    }
+}
+
+@Composable
+private fun FamilySettingsDialog(onSetElderName: (String) -> Unit, currentName: String, members: List<String>, onResetRole: () -> Unit, onDismiss: () -> Unit) {
+    var name by remember { mutableStateOf(currentName) }
+    var confirmReset by remember { mutableStateOf(false) }
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        containerColor = Clay.Surface,
+        title = { Text("設定", style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.Bold) },
+        text = {
+            Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                ClayField("長輩的稱呼", name, { name = it })
+                Text("已連結的家人：${members.joinToString("、").ifBlank { "—" }}", style = MaterialTheme.typography.bodyMedium, color = Clay.InkSoft)
+                if (!confirmReset) {
+                    TextButton(onClick = { confirmReset = true }) {
+                        Text("切換身分／重新配對", style = MaterialTheme.typography.bodyMedium, color = Clay.InkSoft)
+                    }
+                } else {
+                    Text("確定要切換嗎？這支手機會回到一開始的畫面。", style = MaterialTheme.typography.bodyMedium, color = Clay.CoralInk)
+                    ClayButton("確定切換", onClick = onResetRole, color = Clay.Coral, minHeight = 56.dp,
+                        textStyle = MaterialTheme.typography.titleMedium, modifier = Modifier.fillMaxWidth())
+                }
+            }
+        },
+        confirmButton = {
+            TextButton(onClick = {
+                if (name.isNotBlank() && name != currentName) onSetElderName(name)
+                onDismiss()
+            }) { Text("儲存", style = MaterialTheme.typography.titleMedium, color = Clay.GreenInk) }
+        },
+        dismissButton = {
+            TextButton(onClick = onDismiss) { Text("取消", style = MaterialTheme.typography.titleMedium, color = Clay.InkSoft) }
+        },
+    )
+}
+
+@OptIn(ExperimentalLayoutApi::class)
+@Composable
+fun MedicationListScreen(vm: FamilyViewModel, onBack: () -> Unit, onEdit: (String) -> Unit) {
+    val ui by vm.ui.collectAsStateWithLifecycle()
+    MedicationListContent(ui, onBack, onEdit)
+}
+
+@OptIn(ExperimentalLayoutApi::class)
+@Composable
+fun MedicationListContent(ui: FamilyUi, onBack: () -> Unit, onEdit: (String) -> Unit) {
+    LazyColumn(
+        Modifier.fillMaxSize(),
+        contentPadding = PaddingValues(horizontal = 20.dp, vertical = 16.dp),
+        verticalArrangement = Arrangement.spacedBy(16.dp),
+    ) {
+        item {
+            TextButton(onClick = onBack) { Text("← 返回", style = MaterialTheme.typography.bodyLarge, color = Clay.InkSoft) }
+            Text("${ui.profile.displayName()} 的藥品", style = MaterialTheme.typography.headlineMedium, fontWeight = FontWeight.Bold, color = Clay.Ink)
+        }
+        item {
+            ClayButton("新增藥品", emoji = "➕", onClick = { onEdit("") }, modifier = Modifier.fillMaxWidth())
+        }
+        if (ui.loaded && ui.meds.isEmpty()) {
+            item { Text("還沒有藥品，按上面的按鈕新增第一個吧！", style = MaterialTheme.typography.bodyLarge, color = Clay.InkSoft) }
+        }
+        items(ui.meds, key = { it.id }) { med ->
+            ClayCard(color = if (med.active) Clay.Surface else Clay.Disabled, onClick = { onEdit(med.id) }, modifier = Modifier.fillMaxWidth()) {
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    Text("💊", style = MaterialTheme.typography.headlineMedium)
+                    Spacer(Modifier.width(12.dp))
+                    Column(Modifier.weight(1f)) {
+                        Text(med.name, style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold, color = Clay.Ink)
+                        val detail = listOf(med.dosage, med.note).filter { it.isNotBlank() }.joinToString("・")
+                        if (detail.isNotBlank()) Text(detail, style = MaterialTheme.typography.bodyMedium, color = Clay.InkSoft)
+                        if (!med.active) Text("（已暫停提醒）", style = MaterialTheme.typography.bodySmall, color = Clay.InkSoft)
+                    }
+                    Text("✏️", style = MaterialTheme.typography.titleLarge)
+                }
+                Spacer(Modifier.height(10.dp))
+                FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    med.times.forEach { ClayChip("⏰ $it", Clay.Butter, Clay.ButterInk) }
+                }
+            }
+        }
+    }
+}
+
+private val PresetTimes = listOf("早上" to "08:00", "中午" to "12:00", "晚上" to "18:00", "睡前" to "21:00")
+
+@OptIn(ExperimentalLayoutApi::class)
+@Composable
+fun MedicationEditScreen(vm: FamilyViewModel, medId: String, onDone: () -> Unit) {
+    val ui by vm.ui.collectAsStateWithLifecycle()
+    val original = remember(medId, ui.loaded) { ui.meds.firstOrNull { it.id == medId } }
+    var name by remember(original) { mutableStateOf(original?.name.orEmpty()) }
+    var dosage by remember(original) { mutableStateOf(original?.dosage ?: "1 顆") }
+    var note by remember(original) { mutableStateOf(original?.note ?: "飯後吃") }
+    var times by remember(original) { mutableStateOf(original?.times?.toSet() ?: setOf("08:00")) }
+    var active by remember(original) { mutableStateOf(original?.active ?: true) }
+    var showPicker by remember { mutableStateOf(false) }
+    var confirmDelete by remember { mutableStateOf(false) }
+
+    Column(
+        Modifier.fillMaxSize().verticalScroll(rememberScrollState()).imePadding().padding(20.dp),
+        verticalArrangement = Arrangement.spacedBy(16.dp),
+    ) {
+        TextButton(onClick = onDone) { Text("← 返回", style = MaterialTheme.typography.bodyLarge, color = Clay.InkSoft) }
+        Text(if (original == null) "新增藥品" else "編輯藥品", style = MaterialTheme.typography.headlineMedium, fontWeight = FontWeight.Bold, color = Clay.Ink)
+
+        ClayCard(Modifier.fillMaxWidth()) {
+            ClayField("藥名（例如：降血壓藥）", name, { name = it })
+            Spacer(Modifier.height(12.dp))
+            ClayField("每次吃多少（例如：1 顆）", dosage, { dosage = it })
+            Spacer(Modifier.height(12.dp))
+            ClayField("叮嚀（例如：飯後吃、配溫開水）", note, { note = it })
+        }
+
+        ClayCard(Modifier.fillMaxWidth()) {
+            Text("每天幾點吃？", style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold, color = Clay.Ink)
+            Spacer(Modifier.height(12.dp))
+            FlowRow(horizontalArrangement = Arrangement.spacedBy(10.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                PresetTimes.forEach { (label, t) ->
+                    val on = t in times
+                    ClayButton(
+                        "$label $t", minHeight = 52.dp, textStyle = MaterialTheme.typography.titleSmall,
+                        color = if (on) Clay.Green else Clay.Cream, contentColor = if (on) Color.White else Clay.Ink,
+                        onClick = { times = if (on) times - t else times + t },
+                    )
+                }
+            }
+            val custom = times.filter { t -> PresetTimes.none { it.second == t } }.sorted()
+            if (custom.isNotEmpty()) {
+                Spacer(Modifier.height(12.dp))
+                FlowRow(horizontalArrangement = Arrangement.spacedBy(10.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                    custom.forEach { t ->
+                        ClayButton("$t ✕", minHeight = 52.dp, textStyle = MaterialTheme.typography.titleSmall,
+                            color = Clay.Green, onClick = { times = times - t })
+                    }
+                }
+            }
+            Spacer(Modifier.height(12.dp))
+            TextButton(onClick = { showPicker = true }) {
+                Text("＋ 其他時間", style = MaterialTheme.typography.titleMedium, color = Clay.SkyInk)
+            }
+        }
+
+        if (original != null) {
+            ClayCard(Modifier.fillMaxWidth(), color = Clay.Surface) {
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    Column(Modifier.weight(1f)) {
+                        Text("提醒中", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold, color = Clay.Ink)
+                        Text("暫停後不會再響，但保留藥品資料", style = MaterialTheme.typography.bodySmall, color = Clay.InkSoft)
+                    }
+                    ClayButton(
+                        if (active) "提醒中" else "已暫停", minHeight = 52.dp, textStyle = MaterialTheme.typography.titleSmall,
+                        color = if (active) Clay.Green else Clay.Disabled, contentColor = if (active) Color.White else Clay.Ink,
+                        onClick = { active = !active },
+                    )
+                }
+            }
+        }
+
+        ClayButton(
+            "儲存", emoji = "💾",
+            enabled = name.isNotBlank() && times.isNotEmpty(),
+            modifier = Modifier.fillMaxWidth(),
+            onClick = {
+                vm.saveMedication(
+                    (original ?: Medication()).copy(
+                        name = name, dosage = dosage, note = note,
+                        times = times.sorted(), active = active,
+                    )
+                )
+                onDone()
+            },
+        )
+        if (original != null) {
+            TextButton(onClick = { confirmDelete = true }, modifier = Modifier.fillMaxWidth()) {
+                Text("刪除這個藥品", style = MaterialTheme.typography.titleMedium, color = Clay.CoralInk)
+            }
+        }
+        Spacer(Modifier.height(24.dp))
+    }
+
+    if (showPicker) {
+        TimePickerDialog(onDismiss = { showPicker = false }, onPicked = { times = times + it; showPicker = false })
+    }
+    if (confirmDelete && original != null) {
+        AlertDialog(
+            onDismissRequest = { confirmDelete = false },
+            containerColor = Clay.Surface,
+            title = { Text("刪除「${original.name}」？", style = MaterialTheme.typography.titleLarge) },
+            text = { Text("刪除後長輩的手機不會再提醒這個藥。", style = MaterialTheme.typography.bodyMedium) },
+            confirmButton = {
+                TextButton(onClick = { vm.deleteMedication(original.id); confirmDelete = false; onDone() }) {
+                    Text("刪除", color = Clay.CoralInk, style = MaterialTheme.typography.titleMedium)
+                }
+            },
+            dismissButton = {
+                TextButton(onClick = { confirmDelete = false }) { Text("取消", style = MaterialTheme.typography.titleMedium) }
+            },
+        )
+    }
+}
+
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+private fun TimePickerDialog(onDismiss: () -> Unit, onPicked: (String) -> Unit) {
+    val state = rememberTimePickerState(initialHour = 9, initialMinute = 0, is24Hour = true)
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        containerColor = Clay.Surface,
+        title = { Text("選擇時間", style = MaterialTheme.typography.titleLarge) },
+        text = {
+            TimePicker(
+                state = state,
+                colors = TimePickerDefaults.colors(
+                    clockDialColor = Clay.Cream,
+                    selectorColor = Clay.Green,
+                    timeSelectorSelectedContainerColor = Clay.GreenSoft,
+                    timeSelectorSelectedContentColor = Clay.GreenInk,
+                ),
+            )
+        },
+        confirmButton = {
+            TextButton(onClick = { onPicked(formatTime(state.hour, state.minute)) }) {
+                Text("確定", style = MaterialTheme.typography.titleMedium, color = Clay.GreenInk)
+            }
+        },
+        dismissButton = { TextButton(onClick = onDismiss) { Text("取消", style = MaterialTheme.typography.titleMedium) } },
+    )
+}
