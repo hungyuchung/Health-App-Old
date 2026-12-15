@@ -3,6 +3,7 @@ package com.example.healthapp.ui.family
 import android.app.Application
 import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
+import com.example.healthapp.data.Appointment
 import com.example.healthapp.data.DoseSlot
 import com.example.healthapp.data.ElderProfile
 import com.example.healthapp.data.LocalStore
@@ -29,6 +30,7 @@ data class FamilyUi(
     val meds: List<Medication> = emptyList(),
     val slots: List<DoseSlot> = emptyList(),
     val members: List<Member> = emptyList(),
+    val appointments: List<Appointment> = emptyList(),
     val now: LocalDateTime = LocalDateTime.now(),
 )
 
@@ -60,10 +62,15 @@ class FamilyViewModel(app: Application, val elderId: String) : AndroidViewModel(
             members = members,
             now = now,
         )
-    }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), FamilyUi())
+    }.combine(Repo.appointmentsFlow(elderId)) { u, appts -> u.copy(appointments = appts) }
+    .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), FamilyUi())
 
     fun saveMedication(med: Medication) = viewModelScope.launch { Repo.saveMedication(elderId, med) }
     fun deleteMedication(id: String) = viewModelScope.launch { Repo.deleteMedication(elderId, id) }
+    fun saveAppointment(a: Appointment) = viewModelScope.launch { Repo.saveAppointment(elderId, a) }
+    fun deleteAppointment(id: String) = viewModelScope.launch { Repo.deleteAppointment(elderId, id) }
+    fun setElderDisplay(fontScale: Float? = null, showAppointments: Boolean? = null, showHealth: Boolean? = null) =
+        viewModelScope.launch { Repo.setElderDisplay(elderId, fontScale, showAppointments, showHealth) }
     fun setElderName(name: String) = viewModelScope.launch { Repo.setElderName(elderId, name) }
     fun sendCheer(sticker: String, message: String) = viewModelScope.launch {
         Repo.sendCheer(elderId, myName.ifBlank { "家人" }, sticker, message)

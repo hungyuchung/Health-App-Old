@@ -3,13 +3,17 @@
 給長輩用的吃藥提醒 App，搭配家人端遠端關心。
 Android（Kotlin + Jetpack Compose）＋ Firebase（匿名登入、Cloud Firestore）。
 
-| 歡迎頁 | 長輩首頁 | 家人首頁 |
+| 長輩：吃藥 | 長輩：看醫生 | 長輩：健康知識 |
 |---|---|---|
-| ![](docs/screenshots/1_welcome.png) | ![](docs/screenshots/2_elder_due.png) | ![](docs/screenshots/4_family.png) |
+| ![](docs/screenshots/2_elder_due.png) | ![](docs/screenshots/6_elder_appts.png) | ![](docs/screenshots/7_health.png) |
 
-## 功能（目前進度）
+| 歡迎頁 | 家人：今天 | 家人：新增藥品（拍藥袋＋AI） |
+|---|---|---|
+| ![](docs/screenshots/1_welcome.png) | ![](docs/screenshots/4_family.png) | ![](docs/screenshots/9_med_edit.png) |
 
-**核心流程（P0，已完成）**
+## 功能
+
+**P0 核心流程**
 1. 長輩手機選「我是長輩」→ 畫面出現 6 位數配對碼（長輩不用打字）
 2. 家人手機選「我是家人」→ 輸入號碼完成連結
 3. 家人新增藥品與每天的吃藥時間
@@ -17,18 +21,17 @@ Android（Kotlin + Jetpack Compose）＋ Firebase（匿名登入、Cloud Firesto
 5. 15 分鐘後還沒吃，再提醒一次
 6. 家人手機即時看到服藥狀況；超過 30 分鐘沒吃會收到通知
 
-**其他**
-- 🔊 語音朗讀（目前要吃什麼藥、家人的鼓勵、配對號碼）
-- 🌱 健康小樹：連續按時吃藥的天數
-- 💌 家人傳鼓勵貼圖與留言給長輩
-- 長輩可調整字體大小（大／特大）
-- 沒有網路也能打卡，恢復連線後自動上傳
+**P1**
+- 🏥 回診／領藥行事曆：家人新增，長輩手機在**前一天晚上 7 點**與**當天 2 小時前**提醒
+- 長輩端三個大分頁：吃藥／看醫生／健康知識
+- 家人可遠端調整長輩手機：字體大小、要不要顯示「看醫生」「健康知識」分頁
+- 🔊 語音朗讀、🌱 健康小樹（連續天數）、💌 鼓勵貼圖
 
-**待做（P1／P2）**
-- 回診／領藥行事曆
-- 拍藥袋自動辨識藥名（ML Kit 中文文字辨識）
-- 衛教資源頁
-- Gemini 白話用藥說明
+**P2**
+- 📷 拍藥袋自動填入：ML Kit 中文文字辨識（離線）＋ Gemini 整理欄位（沒網路時改用內建規則解析）
+- ✨ AI 白話用藥說明：家人確認後儲存，長輩在「我的藥」可以看、可以聽
+- 📖 健康知識：用藥安全、量血壓、防跌倒、飲食、記憶力、疫苗；附官方網站連結
+- 📞 常用電話：119、1966 長照專線、1925 安心專線，按一下開啟撥號畫面
 
 ## 第一次設定（Firebase）
 
@@ -39,6 +42,9 @@ Android（Kotlin + Jetpack Compose）＋ Firebase（匿名登入、Cloud Firesto
 3. **Authentication → Sign-in method → 啟用「匿名（Anonymous）」**。
 4. **Firestore Database → 建立資料庫**（位置建議 `asia-east1`）。
 5. **Firestore → 規則（Rules）**：把本倉庫的 [`firestore.rules`](firestore.rules) 全部貼上並發布。
+6. **（AI 功能）AI Logic → 開始使用 → 選「Gemini Developer API」**（免費方案即可）。
+   沒有啟用的話，其他功能照常使用，只有「用 AI 幫我寫」會顯示提示；拍藥袋仍可用內建規則辨識。
+   若之後 Google 更換模型名稱，修改 `scan/AiHelper.kt` 裡的 `MODEL` 即可。
 
 ## 用 Android Studio 開啟
 
@@ -48,6 +54,21 @@ Android（Kotlin + Jetpack Compose）＋ Firebase（匿名登入、Cloud Firesto
    - 設定 → 應用程式 → 長者健康守護 → 電池 → **不受限制**（避免鬧鐘被省電模式擋掉）
    - 文字轉語音：安裝 Google 語音服務並下載「中文（台灣）」語音
 
+## 每次更新的流程（分支）
+
+- 每次更新會建立新分支 **`ver.西元日期`**（例如 `ver.2026-12-15`；同一天第二次更新用 `ver.2026-12-15b`）。
+- **`main` 永遠是「你測試過、確認沒問題」的版本**。你測試 OK 後告訴 Claude，再把該分支合併進 `main`。
+- 所有檔案都由 Git 自動更新，**不需要手動挑檔案**。`app/google-services.json` 不在 Git 裡，切換分支不會被動到。
+
+**在 Android Studio 取得新版本：**
+1. 右下角點目前的分支名稱（例如 `main`）→ 上方的 **⟳ Fetch**（或選單 Git → Fetch）
+2. 在 **Remote Branches → origin → ver.2026-12-15** 上點 → **Checkout**
+3. 如果右上角出現 **Sync Now**（Gradle 有變動），按一下再執行
+4. 想回到上一個版本：一樣在右下角切回 `main` 或舊的 `ver.` 分支即可
+
+> 若出現「本機有修改，無法切換」：代表你在本機改過檔案。若不需要保留，
+> 選 **Git → Rollback** 放棄修改；若要保留，請先告訴 Claude 你改了什麼。
+
 ## Demo 建議流程
 
 1. 長輩手機：我是長輩 → 顯示號碼
@@ -56,6 +77,9 @@ Android（Kotlin + Jetpack Compose）＋ Firebase（匿名登入、Cloud Firesto
 4. 長輩手機：時間到響鈴 → 在通知上或 App 內按「我吃好了」
 5. 家人手機：狀態即時變成「✔ 已吃」
 6. 家人手機：傳鼓勵貼圖 → 長輩手機顯示並唸出來
+7. 家人手機：回診分頁 → 新增明天的回診 → 長輩手機「看醫生」分頁出現「明天」
+8. 家人手機：藥品 → 新增 → 拍藥袋 → 自動填入 → 用 AI 幫我寫 → 儲存
+9. 長輩手機：「我的藥」按一下 → 唸出白話說明
 
 ## 專案結構
 
@@ -63,13 +87,14 @@ Android（Kotlin + Jetpack Compose）＋ Firebase（匿名登入、Cloud Firesto
 app/src/main/java/com/example/healthapp/
 ├─ MainActivity.kt / AppViewModel.kt   進入點、畫面路由（身分與配對狀態）
 ├─ data/        資料模型、Firestore 存取（Repo）、手機本地設定（LocalStore）、服藥時段計算
-├─ reminder/    鬧鐘排程、通知、通知上的打卡按鈕、開機重設、背景同步（WorkManager）
+├─ reminder/    鬧鐘排程（吃藥＋回診）、通知、通知上的打卡按鈕、開機重設、背景同步
+├─ scan/        拍藥袋：ML Kit 文字辨識、規則式解析、Gemini（AiHelper）
 └─ ui/
    ├─ theme/       黏土風配色、粉圓字體、放大字級
    ├─ components/  黏土卡片／按鈕、語音朗讀、共用元件
    ├─ onboarding/  歡迎、配對畫面
-   ├─ elder/       長輩首頁
-   ├─ family/      家人首頁、藥品管理
+   ├─ elder/       長輩首頁、分頁（看醫生、健康知識）
+   ├─ family/      家人首頁、藥品管理、回診管理
    └─ Previews.kt  Android Studio 預覽（假資料）
 ```
 
@@ -78,11 +103,12 @@ app/src/main/java/com/example/healthapp/
 ```
 users/{uid}                        身分（ELDER / FAMILY）、連結的長輩
 pairing_codes/{6位數}               配對碼（30 分鐘有效）
-elders/{elderId}                   長輩名稱、連續天數
+elders/{elderId}                   長輩名稱、連續天數、畫面設定（字體、分頁）
 elders/{elderId}/members/{uid}     已連結的家人
-elders/{elderId}/medications/{id}  藥品（名稱、劑量、叮嚀、每天時間）
+elders/{elderId}/medications/{id}  藥品（名稱、劑量、叮嚀、每天時間、AI 白話說明）
 elders/{elderId}/logs/{日期_時間_藥}  服藥紀錄
 elders/{elderId}/cheers/{id}       家人的鼓勵
+elders/{elderId}/appointments/{id} 回診／領藥
 ```
 
 ### 設計決策
@@ -91,6 +117,16 @@ elders/{elderId}/cheers/{id}       家人的鼓勵
 - **鬧鐘在長輩手機本地排程**（AlarmManager），不需要網路也會準時響。
 - **家人通知用 WorkManager 每 15 分鐘檢查**，不需要架設伺服器或付費方案。
 - **Firestore 內建離線快取**，不需要另外做 Room 資料庫。
+- **Gemini 透過 Firebase AI Logic 呼叫**：公開倉庫裡不會有 API 金鑰外洩的問題。
+- **拍照用系統相機 App**（不需要相機權限）；條碼改為文字辨識，因為台灣藥袋沒有統一的藥品條碼。
+- **衛教內容內建在 App**：沒網路也能看，並附政府機關官方網站連結。
+
+## 測試
+
+```bash
+./gradlew :app:testDebugUnitTest
+```
+（藥袋文字解析、服藥時段狀態計算）
 
 ## 授權
 

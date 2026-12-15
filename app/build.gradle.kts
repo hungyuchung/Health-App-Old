@@ -54,6 +54,8 @@ dependencies {
     implementation(platform(libs.firebase.bom))
     implementation(libs.firebase.auth)
     implementation(libs.firebase.firestore)
+    implementation(libs.firebase.ai)                     // Gemini（透過 Firebase AI Logic，App 內不放 API 金鑰）
+    implementation(libs.mlkit.text.recognition.chinese)  // 藥袋中文文字辨識（離線）
     implementation(libs.kotlinx.coroutines.play.services)
 
     testImplementation(libs.junit)

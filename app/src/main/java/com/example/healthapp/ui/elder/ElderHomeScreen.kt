@@ -64,16 +64,25 @@ fun ElderHomeScreen(
     val ui by vm.ui.collectAsStateWithLifecycle()
     val speaker = rememberSpeaker()
     RequestNotificationPermission()
-    ElderHomeContent(
+    // 家人在他的手機改了字體大小 → 套用到這支手機
+    LaunchedEffect(ui.profileLoaded, ui.profile.fontScale) {
+        if (ui.profileLoaded && kotlin.math.abs(ui.profile.fontScale - fontScale) > 0.01f) onFontScale(ui.profile.fontScale)
+    }
+    ElderAppContent(
         ui = ui,
-        fontScale = fontScale,
         onSpeak = speaker::speak,
-        onCheckIn = vm::checkIn,
-        onDismissCheer = vm::dismissCheer,
-        onFontScale = onFontScale,
-        onShowPairing = onShowPairing,
-        onResetRole = onResetRole,
-    )
+    ) {
+        ElderHomeContent(
+            ui = ui,
+            fontScale = fontScale,
+            onSpeak = speaker::speak,
+            onCheckIn = vm::checkIn,
+            onDismissCheer = vm::dismissCheer,
+            onFontScale = { onFontScale(it); vm.setFontScale(it) },
+            onShowPairing = onShowPairing,
+            onResetRole = onResetRole,
+        )
+    }
 }
 
 /** 純畫面（不碰資料庫），方便 Android Studio 預覽與截圖測試 */
@@ -176,6 +185,35 @@ fun ElderHomeContent(
                         }) { Text("我有吃", style = MaterialTheme.typography.labelLarge, color = Clay.CoralInk) }
                     }
                 } else null)
+            }
+        }
+
+        if (ui.meds.any { it.active }) {
+            item { SectionTitle("我的藥（按一下聽說明）") }
+            items(ui.meds.filter { it.active }, key = { "med_" + it.id }) { med ->
+                ClayCard(
+                    color = Clay.Surface, elevation = 6.dp, cornerRadius = 24.dp, modifier = Modifier.fillMaxWidth(),
+                    onClick = {
+                        onSpeak(buildString {
+                            append(med.describe().replace("（", "，").replace("）", ""))
+                            append("。每天 ${med.times.joinToString("、") { spokenTime(it) }} 吃。")
+                            if (med.aiSummary.isNotBlank()) append(med.aiSummary)
+                        })
+                    },
+                ) {
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        Column(Modifier.weight(1f)) {
+                            Text(med.name, style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold, color = Clay.Ink)
+                            val detail = listOf(med.dosage, med.note).filter { it.isNotBlank() }.joinToString("，")
+                            if (detail.isNotBlank()) Text(detail, style = MaterialTheme.typography.bodyLarge, color = Clay.InkSoft)
+                        }
+                        Text("🔊", style = MaterialTheme.typography.headlineSmall)
+                    }
+                    if (med.aiSummary.isNotBlank()) {
+                        Spacer(Modifier.height(8.dp))
+                        Text(med.aiSummary, style = MaterialTheme.typography.bodyMedium, color = Clay.Ink)
+                    }
+                }
             }
         }
 

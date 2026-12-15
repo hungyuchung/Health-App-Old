@@ -43,6 +43,7 @@ class SyncWorker(context: Context, params: WorkerParameters) : CoroutineWorker(c
 
     private suspend fun elderWork(ctx: Context, store: LocalStore, elderId: String) {
         ReminderScheduler.sync(ctx, Repo.getMeds(elderId))
+        ReminderScheduler.syncAppointments(ctx, Repo.getAppointments(elderId))
         val newest = Repo.getCheers(elderId).firstOrNull() ?: return
         if (newest.createdAt > store.lastCheerSeen) {
             store.lastCheerSeen = newest.createdAt

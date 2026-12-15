@@ -1,0 +1,76 @@
+package com.example.healthapp.scan
+
+import com.example.healthapp.data.Medication
+import com.google.firebase.Firebase
+import com.google.firebase.ai.ai
+import com.google.firebase.ai.type.GenerativeBackend
+import com.google.firebase.ai.type.generationConfig
+import kotlinx.coroutines.withTimeout
+import org.json.JSONObject
+
+class AiException(message: String) : Exception(message)
+
+/**
+ * Gemini 小幫手（透過 Firebase AI Logic 呼叫，App 裡不需要放 API 金鑰）。
+ * 需先在 Firebase Console 啟用「AI Logic」並選擇 Gemini Developer API（免費方案即可）。
+ */
+object AiHelper {
+    /** 若 Google 更新模型名稱導致錯誤，改這裡即可 */
+    const val MODEL = "gemini-2.5-flash"
+
+    private val textModel by lazy {
+        Firebase.ai(backend = GenerativeBackend.googleAI()).generativeModel(MODEL)
+    }
+    private val jsonModel by lazy {
+        Firebase.ai(backend = GenerativeBackend.googleAI()).generativeModel(
+            MODEL,
+            generationConfig = generationConfig { responseMimeType = "application/json" },
+        )
+    }
+
+    /** 把藥袋 OCR 文字整理成欄位；失敗時回傳 null（改用規則式解析） */
+    suspend fun extractFromDrugBag(ocrText: String): MedDraft? = runCatching {
+        val prompt = """
+            以下是台灣藥袋經過文字辨識的內容，可能有錯字。請找出「一種」主要藥品的資訊，只輸出 JSON：
+            {"name":"藥名（保留劑量，例如 脈優錠 5mg）","dosage":"每次份量，例如 1 顆","note":"服用叮嚀，例如 飯後吃","timesPerDay":每天幾次的整數,"bedtime":是否睡前吃的布林值}
+            找不到的欄位請用空字串或 0，不要猜測。
+            ---
+            $ocrText
+        """.trimIndent()
+        val raw = withTimeout(20_000) { jsonModel.generateContent(prompt).text }.orEmpty()
+        val o = JSONObject(raw.substringAfter("{", "").let { "{$it" }.substringBeforeLast("}") + "}")
+        MedDraft(
+            name = o.optString("name").trim(),
+            dosage = o.optString("dosage").trim(),
+            note = o.optString("note").trim(),
+            times = DrugBagParser.timesFor(o.optInt("timesPerDay", 0), o.optBoolean("bedtime", false)),
+        ).takeIf { it.name.isNotBlank() }
+    }.getOrNull()
+
+    /** 產生給長輩看的白話說明（家人確認後才會存檔） */
+    suspend fun plainSummary(med: Medication): String {
+        val prompt = """
+            你是親切的台灣藥師。請用長輩聽得懂的口語繁體中文，在 60 個字以內說明：
+            1. 這個藥大概是做什麼用的　2. 一個最重要的注意事項。
+            如果無法確定這是什麼藥，就只回答「請問醫師或藥師這個藥的用途」。
+            不要做診斷，也不要建議改變劑量。不要使用條列符號或表情符號。
+            藥名：${med.name}；每次：${med.dosage}；叮嚀：${med.note}
+        """.trimIndent()
+        return try {
+            withTimeout(20_000) { textModel.generateContent(prompt).text }?.trim()?.takeIf { it.isNotBlank() }
+                ?: throw AiException("AI 沒有回應，請再試一次")
+        } catch (e: AiException) {
+            throw e
+        } catch (e: Exception) {
+            val msg = e.message.orEmpty()
+            throw AiException(
+                when {
+                    msg.contains("not been used", true) || msg.contains("disabled", true) || msg.contains("PERMISSION_DENIED") ->
+                        "Firebase 尚未啟用 AI Logic，請依照 README 設定"
+                    msg.contains("not found", true) || msg.contains("404") -> "AI 模型名稱已更新，請修改 AiHelper.MODEL"
+                    else -> "AI 暫時無法使用，請確認網路後再試（$msg）"
+                }
+            )
+        }
+    }
+}

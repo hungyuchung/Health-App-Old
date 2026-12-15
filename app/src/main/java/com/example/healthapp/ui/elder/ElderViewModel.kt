@@ -3,6 +3,7 @@ package com.example.healthapp.ui.elder
 import android.app.Application
 import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
+import com.example.healthapp.data.Appointment
 import com.example.healthapp.data.Cheer
 import com.example.healthapp.data.DoseSlot
 import com.example.healthapp.data.ElderProfile
@@ -30,6 +31,8 @@ import java.time.LocalDateTime
 
 data class ElderUi(
     val loaded: Boolean = false,
+    val profileLoaded: Boolean = false,
+    val appointments: List<Appointment> = emptyList(),
     val profile: ElderProfile = ElderProfile(),
     val meds: List<Medication> = emptyList(),
     val slots: List<DoseSlot> = emptyList(),
@@ -56,17 +59,24 @@ class ElderViewModel(app: Application, private val elderId: String) : AndroidVie
 
     private val lastCheerSeen = MutableStateFlow(store.lastCheerSeen)
 
+    private val appointments = Repo.appointmentsFlow(elderId).stateIn(viewModelScope, SharingStarted.Eagerly, null)
+    private val profile = Repo.profileFlow(elderId).stateIn(viewModelScope, SharingStarted.Eagerly, null)
+
     val ui: StateFlow<ElderUi> = combine(
-        Repo.profileFlow(elderId), meds, todayLogs, Repo.cheersFlow(elderId), clock,
+        profile, meds, todayLogs, Repo.cheersFlow(elderId), clock,
     ) { profile, medList, logs, cheers, now ->
         Triple(profile, medList, Triple(logs, cheers, now))
-    }.combine(lastCheerSeen) { (profile, medList, rest), seen ->
+    }.combine(lastCheerSeen) { a, seen -> a to seen }
+    .combine(appointments) { (first, seen), appts ->
+        val (profile, medList, rest) = first
         val (logs, cheers, now) = rest
         val list = medList.orEmpty()
         val newest = cheers.firstOrNull()?.takeIf { it.createdAt > seen && System.currentTimeMillis() - it.createdAt < 24 * 3600_000L }
         ElderUi(
             loaded = medList != null,
-            profile = profile,
+            profileLoaded = profile != null,
+            appointments = appts.orEmpty(),
+            profile = profile ?: ElderProfile(),
             meds = list,
             slots = buildSlots(list, logs, now.toLocalTime()),
             newCheer = newest,
@@ -78,6 +88,10 @@ class ElderViewModel(app: Application, private val elderId: String) : AndroidVie
         // 家人改了藥品 → 長輩手機立刻重設鬧鐘
         viewModelScope.launch {
             meds.collect { list -> if (list != null) ReminderScheduler.sync(getApplication(), list) }
+        }
+        // 家人改了回診 → 重設回診提醒
+        viewModelScope.launch {
+            appointments.collect { list -> if (list != null) ReminderScheduler.syncAppointments(getApplication(), list) }
         }
     }
 
@@ -93,6 +107,8 @@ class ElderViewModel(app: Application, private val elderId: String) : AndroidVie
             expectedDoses = expectedDoseCount(ui.value.meds),
         )
     }
+
+    fun setFontScale(scale: Float) = viewModelScope.launch { Repo.setElderDisplay(elderId, fontScale = scale) }
 
     fun dismissCheer(cheer: Cheer) {
         store.lastCheerSeen = cheer.createdAt

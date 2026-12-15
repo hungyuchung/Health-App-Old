@@ -6,13 +6,17 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.tooling.preview.Preview
+import com.example.healthapp.data.Appointment
 import com.example.healthapp.data.Cheer
 import com.example.healthapp.data.DoseLog
 import com.example.healthapp.data.ElderProfile
 import com.example.healthapp.data.Medication
 import com.example.healthapp.data.Member
 import com.example.healthapp.data.buildSlots
+import com.example.healthapp.ui.elder.ElderAppContent
 import com.example.healthapp.ui.elder.ElderHomeContent
+import com.example.healthapp.ui.elder.ElderTab
+import com.example.healthapp.ui.family.AppointmentListContent
 import com.example.healthapp.ui.elder.ElderUi
 import com.example.healthapp.ui.family.FamilyHomeContent
 import com.example.healthapp.ui.family.FamilyUi
@@ -32,11 +36,18 @@ object SampleData {
         Medication("m3", "降血糖藥", "半顆", "飯前 30 分鐘", listOf("12:00"), createdAt = 3),
     )
     val profile = ElderProfile(name = "媽媽", streakDays = 5, lastFullDay = now.toLocalDate().minusDays(1).toString())
+    val appointments = listOf(
+        Appointment("a1", Appointment.TYPE_HOSPITAL, "台大醫院 心臟內科", "林醫師", "第一門診大樓 3 樓 21 診",
+            now.toLocalDate().plusDays(1).toString(), "09:30", "健保卡、上次的檢查報告"),
+        Appointment("a2", Appointment.TYPE_REFILL, "社區藥局 領慢性處方箋", "", "家附近的大樹藥局",
+            now.toLocalDate().plusDays(12).toString(), "15:00", "慢性處方箋、健保卡"),
+    )
     val cheer = Cheer("c1", "小明", "FLOWER", "天氣冷記得穿外套", System.currentTimeMillis())
 
     fun elderUi(now: LocalDateTime = this.now, logs: List<DoseLog> = emptyList(), cheer: Cheer? = null) = ElderUi(
-        loaded = true, profile = profile, meds = meds,
-        slots = buildSlots(meds, logs, now.toLocalTime()), newCheer = cheer, now = now,
+        loaded = true, profileLoaded = true, profile = profile,
+        meds = meds.map { if (it.id == "m1") it.copy(aiSummary = "這是控制血壓的藥，每天都要吃，就算量起來正常也不要自己停藥喔。") else it },
+        slots = buildSlots(meds, logs, now.toLocalTime()), newCheer = cheer, now = now, appointments = appointments,
     )
 
     fun familyUi(): FamilyUi {
@@ -48,7 +59,7 @@ object SampleData {
         return FamilyUi(
             loaded = true, profile = profile, meds = meds,
             slots = buildSlots(meds, logs, at.toLocalTime()),
-            members = listOf(Member("u1", "小明")), now = at,
+            members = listOf(Member("u1", "小明")), now = at, appointments = appointments,
         )
     }
 }
@@ -68,6 +79,23 @@ fun PreviewElderDue() = Frame {
     ElderHomeContent(SampleData.elderUi(cheer = SampleData.cheer), 1f, {}, {}, {}, {}, {}, {})
 }
 
+@Preview(name = "長輩-看醫生分頁", widthDp = 400, heightDp = 1100)
+@Composable
+fun PreviewElderAppointments() = Frame {
+    val ui = SampleData.elderUi()
+    ElderAppContent(ui, {}, initialTab = ElderTab.APPOINTMENTS) { }
+}
+
+@Preview(name = "長輩-健康知識分頁", widthDp = 400, heightDp = 1700)
+@Composable
+fun PreviewElderHealth() = Frame {
+    ElderAppContent(SampleData.elderUi(), {}, initialTab = ElderTab.HEALTH) { }
+}
+
+@Preview(name = "家人-回診清單", widthDp = 400, heightDp = 1100)
+@Composable
+fun PreviewFamilyAppointments() = Frame { AppointmentListContent(SampleData.familyUi(), {}) }
+
 @Preview(name = "長輩首頁-吃完了", widthDp = 400, heightDp = 1200)
 @Composable
 fun PreviewElderDone() = Frame {
@@ -78,8 +106,8 @@ fun PreviewElderDone() = Frame {
 
 @Preview(name = "家人首頁", widthDp = 400, heightDp = 1500)
 @Composable
-fun PreviewFamilyHome() = Frame { FamilyHomeContent(SampleData.familyUi(), { _, _ -> }, {}, {}, {}) }
+fun PreviewFamilyHome() = Frame { FamilyHomeContent(SampleData.familyUi(), { _, _ -> }, {}, {}, { _, _, _ -> }, {}) }
 
 @Preview(name = "藥品清單", widthDp = 400, heightDp = 1000)
 @Composable
-fun PreviewMedList() = Frame { MedicationListContent(SampleData.familyUi(), {}, {}) }
+fun PreviewMedList() = Frame { MedicationListContent(SampleData.familyUi(), {}) }

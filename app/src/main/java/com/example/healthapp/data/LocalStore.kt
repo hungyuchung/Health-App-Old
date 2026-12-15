@@ -13,6 +13,11 @@ data class ScheduledSlot(
     val details: List<String>,
 )
 
+/** 回診提醒鬧鐘的本地備份 */
+data class ApptAlarm(val key: String, val triggerAt: Long, val title: String, val text: String) {
+    val requestCode: Int get() = 50_000 + (key.hashCode() and 0x7FFF)
+}
+
 /** 存在手機裡的小資料：身分、配對對象、鬧鐘排程、已通知過的事件 */
 class LocalStore(context: Context) {
     private val p = context.applicationContext.getSharedPreferences("health_prefs", Context.MODE_PRIVATE)
@@ -73,6 +78,23 @@ class LocalStore(context: Context) {
                 })
             }
             p.edit { putString("schedule", arr.toString()) }
+        }
+
+    var apptAlarms: List<ApptAlarm>
+        get() {
+            val raw = p.getString("apptAlarms", null) ?: return emptyList()
+            return runCatching {
+                val arr = JSONArray(raw)
+                (0 until arr.length()).map { i ->
+                    val o = arr.getJSONObject(i)
+                    ApptAlarm(o.getString("key"), o.getLong("at"), o.getString("title"), o.getString("text"))
+                }
+            }.getOrDefault(emptyList())
+        }
+        set(v) {
+            val arr = JSONArray()
+            v.forEach { a -> arr.put(JSONObject().put("key", a.key).put("at", a.triggerAt).put("title", a.title).put("text", a.text)) }
+            p.edit { putString("apptAlarms", arr.toString()) }
         }
 
     /** 避免同一件事重複通知；只保留今天的紀錄 */

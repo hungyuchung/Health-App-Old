@@ -1,6 +1,17 @@
 package com.example.healthapp.ui.family
 
 import android.app.Application
+import android.net.Uri
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.PickVisualMediaRequest
+import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.foundation.layout.size
+import androidx.compose.material3.CircularProgressIndicator
+import androidx.compose.runtime.rememberCoroutineScope
+import com.example.healthapp.scan.AiHelper
+import com.example.healthapp.scan.DrugBagParser
+import com.example.healthapp.scan.DrugBagScanner
+import kotlinx.coroutines.launch
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
@@ -22,6 +33,11 @@ import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.NavigationBar
+import androidx.compose.material3.NavigationBarItem
+import androidx.compose.material3.NavigationBarItemDefaults
+import androidx.compose.material3.Switch
+import androidx.compose.material3.SwitchDefaults
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.TimePicker
@@ -43,6 +59,7 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
+import androidx.navigation.compose.currentBackStackEntryAsState
 import androidx.navigation.compose.rememberNavController
 import com.example.healthapp.data.Medication
 import com.example.healthapp.data.SlotStatus
@@ -60,23 +77,65 @@ import com.example.healthapp.ui.onboarding.ClayField
 import com.example.healthapp.ui.theme.Clay
 import kotlinx.coroutines.delay
 
-/** 家人端：首頁 → 藥品清單 → 新增／編輯藥品 */
+private enum class FamilyTab(val route: String, val emoji: String, val label: String) {
+    HOME("home", "🏠", "今天"),
+    MEDS("meds", "💊", "藥品"),
+    APPTS("appts", "🏥", "回診"),
+}
+
+/** 家人端：下方三個分頁（今天／藥品／回診），編輯畫面時隱藏分頁列 */
 @Composable
 fun FamilyApp(elderId: String, onResetRole: () -> Unit) {
     val app = LocalContext.current.applicationContext as Application
     val vm: FamilyViewModel = viewModel(key = "family_$elderId") { FamilyViewModel(app, elderId) }
     val nav = rememberNavController()
+    val entry by nav.currentBackStackEntryAsState()
+    val route = entry?.destination?.route
     RequestNotificationPermission()
-    NavHost(nav, startDestination = "home") {
-        composable("home") {
-            FamilyHomeScreen(vm, onManageMeds = { nav.navigate("meds") }, onResetRole = onResetRole)
+
+    fun go(tab: FamilyTab) = nav.navigate(tab.route) {
+        popUpTo(FamilyTab.HOME.route) { saveState = true }
+        launchSingleTop = true
+        restoreState = true
+    }
+
+    Column(Modifier.fillMaxSize()) {
+        NavHost(nav, startDestination = FamilyTab.HOME.route, modifier = Modifier.weight(1f)) {
+            composable(FamilyTab.HOME.route) {
+                FamilyHomeScreen(vm, onManageMeds = { go(FamilyTab.MEDS) }, onResetRole = onResetRole)
+            }
+            composable(FamilyTab.MEDS.route) {
+                MedicationListScreen(vm, onEdit = { id -> nav.navigate("edit/${id.ifBlank { "new" }}") })
+            }
+            composable(FamilyTab.APPTS.route) {
+                val ui by vm.ui.collectAsStateWithLifecycle()
+                AppointmentListContent(ui, onEdit = { id -> nav.navigate("appt/${id.ifBlank { "new" }}") })
+            }
+            composable("edit/{id}") { e ->
+                val id = e.arguments?.getString("id").orEmpty()
+                MedicationEditScreen(vm, medId = if (id == "new") "" else id, onDone = { nav.popBackStack() })
+            }
+            composable("appt/{id}") { e ->
+                val id = e.arguments?.getString("id").orEmpty()
+                AppointmentEditScreen(vm, apptId = if (id == "new") "" else id, onDone = { nav.popBackStack() })
+            }
         }
-        composable("meds") {
-            MedicationListScreen(vm, onBack = { nav.popBackStack() }, onEdit = { id -> nav.navigate("edit/${id.ifBlank { "new" }}") })
-        }
-        composable("edit/{id}") { entry ->
-            val id = entry.arguments?.getString("id").orEmpty()
-            MedicationEditScreen(vm, medId = if (id == "new") "" else id, onDone = { nav.popBackStack() })
+        if (FamilyTab.entries.any { it.route == route }) {
+            NavigationBar(containerColor = Clay.Surface) {
+                FamilyTab.entries.forEach { t ->
+                    NavigationBarItem(
+                        selected = route == t.route,
+                        onClick = { go(t) },
+                        icon = { Text(t.emoji, style = MaterialTheme.typography.titleLarge) },
+                        label = { Text(t.label, style = MaterialTheme.typography.labelLarge) },
+                        colors = NavigationBarItemDefaults.colors(
+                            indicatorColor = Clay.GreenSoft,
+                            selectedTextColor = Clay.GreenInk,
+                            unselectedTextColor = Clay.InkSoft,
+                        ),
+                    )
+                }
+            }
         }
     }
 }
@@ -90,6 +149,7 @@ fun FamilyHomeScreen(vm: FamilyViewModel, onManageMeds: () -> Unit, onResetRole:
         onSendCheer = vm::sendCheer,
         onManageMeds = onManageMeds,
         onSetElderName = vm::setElderName,
+        onSetElderDisplay = vm::setElderDisplay,
         onResetRole = onResetRole,
     )
 }
@@ -102,6 +162,7 @@ fun FamilyHomeContent(
     onSendCheer: (sticker: String, message: String) -> Unit,
     onManageMeds: () -> Unit,
     onSetElderName: (String) -> Unit,
+    onSetElderDisplay: (fontScale: Float?, showAppointments: Boolean?, showHealth: Boolean?) -> Unit,
     onResetRole: () -> Unit,
 ) {
     val name = ui.profile.displayName()
@@ -196,7 +257,7 @@ fun FamilyHomeContent(
                     }
                 }
                 Spacer(Modifier.height(12.dp))
-                ClayField("想說的話（可不填）", cheerMessage, { cheerMessage = it })
+                ClayField("想說的話", cheerMessage, { cheerMessage = it }, placeholder = "可不填")
                 sentText?.let {
                     Spacer(Modifier.height(8.dp))
                     Text(it, style = MaterialTheme.typography.bodyMedium, color = Clay.LavenderInk)
@@ -206,12 +267,23 @@ fun FamilyHomeContent(
     }
 
     if (showSettings) {
-        FamilySettingsDialog(onSetElderName, currentName = ui.profile.name, members = ui.members.map { it.name }, onResetRole = onResetRole, onDismiss = { showSettings = false })
+        FamilySettingsDialog(
+            onSetElderName, onSetElderDisplay, profile = ui.profile, members = ui.members.map { it.name },
+            onResetRole = onResetRole, onDismiss = { showSettings = false },
+        )
     }
 }
 
 @Composable
-private fun FamilySettingsDialog(onSetElderName: (String) -> Unit, currentName: String, members: List<String>, onResetRole: () -> Unit, onDismiss: () -> Unit) {
+private fun FamilySettingsDialog(
+    onSetElderName: (String) -> Unit,
+    onSetElderDisplay: (Float?, Boolean?, Boolean?) -> Unit,
+    profile: com.example.healthapp.data.ElderProfile,
+    members: List<String>,
+    onResetRole: () -> Unit,
+    onDismiss: () -> Unit,
+) {
+    val currentName = profile.name
     var name by remember { mutableStateOf(currentName) }
     var confirmReset by remember { mutableStateOf(false) }
     AlertDialog(
@@ -221,6 +293,19 @@ private fun FamilySettingsDialog(onSetElderName: (String) -> Unit, currentName: 
         text = {
             Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
                 ClayField("長輩的稱呼", name, { name = it })
+                Text("長輩手機的畫面", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold, color = Clay.Ink)
+                Row(horizontalArrangement = Arrangement.spacedBy(10.dp), verticalAlignment = Alignment.CenterVertically) {
+                    Text("字體", style = MaterialTheme.typography.bodyMedium, color = Clay.InkSoft)
+                    listOf(1.0f to "大", 1.2f to "特大").forEach { (scale, label) ->
+                        val on = kotlin.math.abs(profile.fontScale - scale) < 0.01f
+                        ClayButton(label, onClick = { onSetElderDisplay(scale, null, null) }, minHeight = 48.dp,
+                            textStyle = MaterialTheme.typography.titleSmall,
+                            color = if (on) Clay.Green else Clay.Cream, contentColor = if (on) Color.White else Clay.Ink,
+                            modifier = Modifier.weight(1f))
+                    }
+                }
+                ToggleRow("顯示「看醫生」分頁", profile.showAppointments) { onSetElderDisplay(null, it, null) }
+                ToggleRow("顯示「健康知識」分頁", profile.showHealth) { onSetElderDisplay(null, null, it) }
                 Text("已連結的家人：${members.joinToString("、").ifBlank { "—" }}", style = MaterialTheme.typography.bodyMedium, color = Clay.InkSoft)
                 if (!confirmReset) {
                     TextButton(onClick = { confirmReset = true }) {
@@ -245,27 +330,33 @@ private fun FamilySettingsDialog(onSetElderName: (String) -> Unit, currentName: 
     )
 }
 
-@OptIn(ExperimentalLayoutApi::class)
 @Composable
-fun MedicationListScreen(vm: FamilyViewModel, onBack: () -> Unit, onEdit: (String) -> Unit) {
+private fun ToggleRow(label: String, checked: Boolean, onChange: (Boolean) -> Unit) {
+    Row(verticalAlignment = Alignment.CenterVertically) {
+        Text(label, style = MaterialTheme.typography.bodyLarge, color = Clay.Ink, modifier = Modifier.weight(1f))
+        Switch(checked = checked, onCheckedChange = onChange, colors = SwitchDefaults.colors(checkedTrackColor = Clay.Green))
+    }
+}
+
+@Composable
+fun MedicationListScreen(vm: FamilyViewModel, onEdit: (String) -> Unit) {
     val ui by vm.ui.collectAsStateWithLifecycle()
-    MedicationListContent(ui, onBack, onEdit)
+    MedicationListContent(ui, onEdit)
 }
 
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
-fun MedicationListContent(ui: FamilyUi, onBack: () -> Unit, onEdit: (String) -> Unit) {
+fun MedicationListContent(ui: FamilyUi, onEdit: (String) -> Unit) {
     LazyColumn(
         Modifier.fillMaxSize(),
         contentPadding = PaddingValues(horizontal = 20.dp, vertical = 16.dp),
         verticalArrangement = Arrangement.spacedBy(16.dp),
     ) {
         item {
-            TextButton(onClick = onBack) { Text("← 返回", style = MaterialTheme.typography.bodyLarge, color = Clay.InkSoft) }
             Text("${ui.profile.displayName()} 的藥品", style = MaterialTheme.typography.headlineMedium, fontWeight = FontWeight.Bold, color = Clay.Ink)
         }
         item {
-            ClayButton("新增藥品", emoji = "➕", onClick = { onEdit("") }, modifier = Modifier.fillMaxWidth())
+            ClayButton("＋ 新增藥品", onClick = { onEdit("") }, modifier = Modifier.fillMaxWidth())
         }
         if (ui.loaded && ui.meds.isEmpty()) {
             item { Text("還沒有藥品，按上面的按鈕新增第一個吧！", style = MaterialTheme.typography.bodyLarge, color = Clay.InkSoft) }
@@ -304,8 +395,56 @@ fun MedicationEditScreen(vm: FamilyViewModel, medId: String, onDone: () -> Unit)
     var note by remember(original) { mutableStateOf(original?.note ?: "飯後吃") }
     var times by remember(original) { mutableStateOf(original?.times?.toSet() ?: setOf("08:00")) }
     var active by remember(original) { mutableStateOf(original?.active ?: true) }
+    var aiSummary by remember(original) { mutableStateOf(original?.aiSummary.orEmpty()) }
     var showPicker by remember { mutableStateOf(false) }
     var confirmDelete by remember { mutableStateOf(false) }
+
+    // ---- 拍藥袋自動填入 ----
+    val context = LocalContext.current
+    val scope = rememberCoroutineScope()
+    var scanStatus by remember { mutableStateOf<String?>(null) }
+    var scanning by remember { mutableStateOf(false) }
+    var ocrText by remember { mutableStateOf("") }
+    var showOcr by remember { mutableStateOf(false) }
+    var photoUri by remember { mutableStateOf<Uri?>(null) }
+    var aiBusy by remember { mutableStateOf(false) }
+    var aiError by remember { mutableStateOf<String?>(null) }
+
+    val processImage: (Uri) -> Unit = { uri ->
+        scanning = true
+        scanStatus = "辨識中，請稍等…"
+        scope.launch {
+            try {
+                val text = DrugBagScanner.recognize(context, uri)
+                ocrText = text
+                if (text.isBlank()) {
+                    scanStatus = "看不到文字，請靠近一點、光線亮一點再拍一次"
+                } else {
+                    val ai = AiHelper.extractFromDrugBag(text)
+                    val draft = ai ?: DrugBagParser.parse(text)
+                    if (draft.name.isNotBlank()) name = draft.name
+                    if (draft.dosage.isNotBlank()) dosage = draft.dosage
+                    if (draft.note.isNotBlank()) note = draft.note
+                    if (draft.times.isNotEmpty()) times = draft.times.toSet()
+                    scanStatus = if (draft.name.isBlank() && draft.times.isEmpty()) {
+                        "找不到藥名，請手動輸入（可展開下方看辨識到的文字）"
+                    } else {
+                        "已自動填入${if (ai != null) "（AI 整理）" else ""}，請務必對照藥袋確認是否正確"
+                    }
+                }
+            } catch (e: Exception) {
+                scanStatus = "辨識失敗：${e.message}"
+            } finally {
+                scanning = false
+            }
+        }
+    }
+    val takePicture = rememberLauncherForActivityResult(ActivityResultContracts.TakePicture()) { ok ->
+        if (ok) photoUri?.let(processImage)
+    }
+    val pickImage = rememberLauncherForActivityResult(ActivityResultContracts.PickVisualMedia()) { uri ->
+        uri?.let(processImage)
+    }
 
     Column(
         Modifier.fillMaxSize().verticalScroll(rememberScrollState()).imePadding().padding(20.dp),
@@ -314,12 +453,74 @@ fun MedicationEditScreen(vm: FamilyViewModel, medId: String, onDone: () -> Unit)
         TextButton(onClick = onDone) { Text("← 返回", style = MaterialTheme.typography.bodyLarge, color = Clay.InkSoft) }
         Text(if (original == null) "新增藥品" else "編輯藥品", style = MaterialTheme.typography.headlineMedium, fontWeight = FontWeight.Bold, color = Clay.Ink)
 
+        ClayCard(Modifier.fillMaxWidth(), color = Clay.Sky) {
+            Text("📷 拍藥袋，自動填入", style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold, color = Clay.SkyInk)
+            Text("把藥袋放平、光線充足，拍清楚藥名和用法", style = MaterialTheme.typography.bodySmall, color = Clay.Ink)
+            Spacer(Modifier.height(12.dp))
+            Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                ClayButton("拍照", emoji = "📷", enabled = !scanning, minHeight = 56.dp, textStyle = MaterialTheme.typography.titleMedium,
+                    color = Clay.SkyInk, modifier = Modifier.weight(1f),
+                    onClick = {
+                        val uri = DrugBagScanner.newPhotoUri(context)
+                        photoUri = uri
+                        runCatching { takePicture.launch(uri) }.onFailure { scanStatus = "找不到相機 App" }
+                    })
+                ClayButton("相簿", emoji = "🖼️", enabled = !scanning, minHeight = 56.dp, textStyle = MaterialTheme.typography.titleMedium,
+                    color = Clay.Surface, contentColor = Clay.SkyInk, modifier = Modifier.weight(1f),
+                    onClick = { pickImage.launch(PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly)) })
+            }
+            scanStatus?.let {
+                Spacer(Modifier.height(10.dp))
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    if (scanning) {
+                        CircularProgressIndicator(color = Clay.SkyInk, modifier = Modifier.size(22.dp), strokeWidth = 3.dp)
+                        Spacer(Modifier.width(10.dp))
+                    }
+                    Text(it, style = MaterialTheme.typography.bodyMedium, color = Clay.Ink)
+                }
+            }
+            if (ocrText.isNotBlank()) {
+                TextButton(onClick = { showOcr = !showOcr }) {
+                    Text(if (showOcr) "收起辨識文字 ▲" else "看辨識到的文字 ▼", style = MaterialTheme.typography.bodySmall, color = Clay.SkyInk)
+                }
+                if (showOcr) Text(ocrText, style = MaterialTheme.typography.bodySmall, color = Clay.InkSoft)
+            }
+        }
+
         ClayCard(Modifier.fillMaxWidth()) {
-            ClayField("藥名（例如：降血壓藥）", name, { name = it })
+            ClayField("藥名", name, { name = it }, placeholder = "例如：降血壓藥")
             Spacer(Modifier.height(12.dp))
-            ClayField("每次吃多少（例如：1 顆）", dosage, { dosage = it })
+            ClayField("每次吃多少", dosage, { dosage = it }, placeholder = "例如：1 顆")
             Spacer(Modifier.height(12.dp))
-            ClayField("叮嚀（例如：飯後吃、配溫開水）", note, { note = it })
+            ClayField("叮嚀", note, { note = it }, placeholder = "例如：飯後吃、配溫開水")
+        }
+
+        ClayCard(Modifier.fillMaxWidth(), color = Clay.Lavender) {
+            Text("✨ 長輩看得懂的說明", style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold, color = Clay.LavenderInk)
+            Spacer(Modifier.height(10.dp))
+            ClayField("白話說明", aiSummary, { aiSummary = it }, singleLine = false, placeholder = "例如：這是降血壓的藥，每天都要吃，不要自己停藥")
+            Spacer(Modifier.height(10.dp))
+            ClayButton(
+                if (aiBusy) "AI 撰寫中…" else "用 AI 幫我寫", emoji = "✨",
+                enabled = name.isNotBlank() && !aiBusy, minHeight = 56.dp,
+                textStyle = MaterialTheme.typography.titleMedium, color = Clay.LavenderInk, modifier = Modifier.fillMaxWidth(),
+                onClick = {
+                    aiBusy = true
+                    aiError = null
+                    scope.launch {
+                        try {
+                            aiSummary = AiHelper.plainSummary(Medication(name = name, dosage = dosage, note = note))
+                        } catch (e: Exception) {
+                            aiError = e.message
+                        } finally {
+                            aiBusy = false
+                        }
+                    }
+                },
+            )
+            aiError?.let { Text(it, style = MaterialTheme.typography.bodySmall, color = Clay.CoralInk) }
+            Spacer(Modifier.height(6.dp))
+            Text("AI 內容僅供參考，請確認無誤後再儲存；用藥問題以醫師、藥師說明為準。", style = MaterialTheme.typography.bodySmall, color = Clay.InkSoft)
         }
 
         ClayCard(Modifier.fillMaxWidth()) {
@@ -375,7 +576,7 @@ fun MedicationEditScreen(vm: FamilyViewModel, medId: String, onDone: () -> Unit)
                 vm.saveMedication(
                     (original ?: Medication()).copy(
                         name = name, dosage = dosage, note = note,
-                        times = times.sorted(), active = active,
+                        times = times.sorted(), active = active, aiSummary = aiSummary,
                     )
                 )
                 onDone()
@@ -412,8 +613,9 @@ fun MedicationEditScreen(vm: FamilyViewModel, medId: String, onDone: () -> Unit)
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-private fun TimePickerDialog(onDismiss: () -> Unit, onPicked: (String) -> Unit) {
-    val state = rememberTimePickerState(initialHour = 9, initialMinute = 0, is24Hour = true)
+internal fun TimePickerDialog(onDismiss: () -> Unit, onPicked: (String) -> Unit, initial: String = "09:00") {
+    val (h0, m0) = runCatching { initial.split(":").map { it.toInt() } }.getOrDefault(listOf(9, 0))
+    val state = rememberTimePickerState(initialHour = h0, initialMinute = m0, is24Hour = true)
     AlertDialog(
         onDismissRequest = onDismiss,
         containerColor = Clay.Surface,

@@ -34,6 +34,7 @@ class PairingException(message: String) : Exception(message)
  *  elders/{elderId}/medications/{id}   藥品
  *  elders/{elderId}/logs/{id}          服藥紀錄
  *  elders/{elderId}/cheers/{id}        家人的鼓勵
+ *  elders/{elderId}/appointments/{id}  回診／領藥
  */
 object Repo {
     private val auth get() = FirebaseAuth.getInstance()
@@ -46,6 +47,7 @@ object Repo {
     private fun logs(elderId: String) = elder(elderId).collection("logs")
     private fun cheers(elderId: String) = elder(elderId).collection("cheers")
     private fun members(elderId: String) = elder(elderId).collection("members")
+    private fun appointments(elderId: String) = elder(elderId).collection("appointments")
 
     // ---------- 登入與配對 ----------
 
@@ -126,7 +128,13 @@ object Repo {
         cheers(elderId).orderBy("createdAt", Query.Direction.DESCENDING).limit(10)
             .asFlow { snap -> snap.documents.map(::toCheer) }
 
+    fun appointmentsFlow(elderId: String): Flow<List<Appointment>> =
+        appointments(elderId).asFlow { snap -> snap.documents.map(::toAppointment).sortedBy { it.date + it.time } }
+
     // ---------- 一次性讀取（背景工作用） ----------
+
+    suspend fun getAppointments(elderId: String): List<Appointment> =
+        appointments(elderId).getBest()?.documents?.map(::toAppointment)?.sortedBy { it.date + it.time } ?: emptyList()
 
     suspend fun getProfile(elderId: String): ElderProfile = elder(elderId).getBest()?.let(::toProfile) ?: ElderProfile()
     suspend fun getMeds(elderId: String): List<Medication> =
@@ -149,6 +157,7 @@ object Repo {
                 "times" to med.times.distinct().sorted(),
                 "active" to med.active,
                 "createdAt" to (if (med.createdAt > 0) med.createdAt else System.currentTimeMillis()),
+                "aiSummary" to med.aiSummary.trim(),
             )
         ).awaitQuick()
     }
@@ -159,6 +168,30 @@ object Repo {
 
     suspend fun setElderName(elderId: String, name: String) {
         elder(elderId).set(mapOf("name" to name.trim()), SetOptions.merge()).awaitQuick()
+    }
+
+    /** 長輩畫面設定：字體大小、要不要顯示「看醫生」「健康知識」分頁 */
+    suspend fun setElderDisplay(elderId: String, fontScale: Float? = null, showAppointments: Boolean? = null, showHealth: Boolean? = null) {
+        val data = buildMap<String, Any> {
+            fontScale?.let { put("fontScale", it.toDouble()) }
+            showAppointments?.let { put("showAppointments", it) }
+            showHealth?.let { put("showHealth", it) }
+        }
+        if (data.isNotEmpty()) elder(elderId).set(data, SetOptions.merge()).awaitQuick()
+    }
+
+    suspend fun saveAppointment(elderId: String, a: Appointment) {
+        val ref = if (a.id.isBlank()) appointments(elderId).document() else appointments(elderId).document(a.id)
+        ref.set(
+            mapOf(
+                "type" to a.type, "title" to a.title.trim(), "doctor" to a.doctor.trim(),
+                "location" to a.location.trim(), "date" to a.date, "time" to a.time, "notes" to a.notes.trim(),
+            )
+        ).awaitQuick()
+    }
+
+    suspend fun deleteAppointment(elderId: String, id: String) {
+        appointments(elderId).document(id).delete().awaitQuick()
     }
 
     /** 長輩按「我吃好了」：把這個時段的每一種藥都記成已服用，並更新連續天數 */
@@ -213,6 +246,20 @@ object Repo {
         name = d.getString("name").orEmpty(),
         streakDays = (d.getLong("streakDays") ?: 0L).toInt(),
         lastFullDay = d.getString("lastFullDay").orEmpty(),
+        fontScale = (d.getDouble("fontScale") ?: 1.0).toFloat(),
+        showAppointments = d.getBoolean("showAppointments") ?: true,
+        showHealth = d.getBoolean("showHealth") ?: true,
+    )
+
+    private fun toAppointment(d: DocumentSnapshot) = Appointment(
+        id = d.id,
+        type = d.getString("type") ?: Appointment.TYPE_HOSPITAL,
+        title = d.getString("title").orEmpty(),
+        doctor = d.getString("doctor").orEmpty(),
+        location = d.getString("location").orEmpty(),
+        date = d.getString("date").orEmpty(),
+        time = d.getString("time").orEmpty(),
+        notes = d.getString("notes").orEmpty(),
     )
 
     private fun toMedication(d: DocumentSnapshot) = Medication(
@@ -223,6 +270,7 @@ object Repo {
         times = (d.get("times") as? List<*>)?.filterIsInstance<String>() ?: emptyList(),
         active = d.getBoolean("active") ?: true,
         createdAt = d.getLong("createdAt") ?: 0L,
+        aiSummary = d.getString("aiSummary").orEmpty(),
     )
 
     private fun toLog(d: DocumentSnapshot) = DoseLog(

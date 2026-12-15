@@ -219,11 +219,11 @@ fun FamilyPairingScreen(onJoined: (elderId: String, myName: String) -> Unit, onB
         Spacer(Modifier.height(24.dp))
 
         ClayCard(Modifier.fillMaxWidth()) {
-            ClayField("配對號碼（6 位數）", code, { if (it.length <= 6 && it.all(Char::isDigit)) code = it }, KeyboardType.Number)
+            ClayField("配對號碼", code, { if (it.length <= 6 && it.all(Char::isDigit)) code = it }, KeyboardType.Number, placeholder = "6 位數字")
             Spacer(Modifier.height(12.dp))
-            ClayField("您的稱呼（例如：小明）", myName, { myName = it })
+            ClayField("您的稱呼", myName, { myName = it }, placeholder = "例如：小明")
             Spacer(Modifier.height(12.dp))
-            ClayField("怎麼稱呼長輩？（例如：媽媽、阿公）", elderName, { elderName = it })
+            ClayField("長輩的稱呼", elderName, { elderName = it }, placeholder = "例如：媽媽、阿公")
         }
 
         error?.let {
@@ -257,11 +257,19 @@ fun FamilyPairingScreen(onJoined: (elderId: String, myName: String) -> Unit, onB
 }
 
 @Composable
-fun ClayField(label: String, value: String, onChange: (String) -> Unit, keyboardType: KeyboardType = KeyboardType.Text, singleLine: Boolean = true) {
+fun ClayField(
+    label: String,
+    value: String,
+    onChange: (String) -> Unit,
+    keyboardType: KeyboardType = KeyboardType.Text,
+    singleLine: Boolean = true,
+    placeholder: String? = null,
+) {
     OutlinedTextField(
         value = value,
         onValueChange = onChange,
         label = { Text(label, style = MaterialTheme.typography.bodyMedium) },
+        placeholder = placeholder?.let { { Text(it, style = MaterialTheme.typography.bodyLarge, color = Clay.InkSoft) } },
         textStyle = MaterialTheme.typography.titleMedium,
         singleLine = singleLine,
         keyboardOptions = KeyboardOptions(keyboardType = keyboardType),

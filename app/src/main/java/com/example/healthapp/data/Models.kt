@@ -1,6 +1,8 @@
 package com.example.healthapp.data
 
 import java.time.LocalDate
+import java.time.LocalDateTime
+import java.time.LocalTime
 
 enum class UserRole { ELDER, FAMILY }
 
@@ -13,6 +15,7 @@ data class Medication(
     val times: List<String> = emptyList(), // 每天提醒時間，例如 ["08:00", "18:00"]
     val active: Boolean = true,
     val createdAt: Long = 0L,
+    val aiSummary: String = "",       // AI 產生的白話用藥說明（家人確認後儲存）
 ) {
     /** 給長輩看／聽的一句話描述 */
     fun describe(): String = buildString {
@@ -42,6 +45,10 @@ data class ElderProfile(
     val name: String = "",
     val streakDays: Int = 0,
     val lastFullDay: String = "",
+    // 家人可遠端調整長輩手機的畫面
+    val fontScale: Float = 1.0f,
+    val showAppointments: Boolean = true,
+    val showHealth: Boolean = true,
 ) {
     /** 連續天數：若中間斷了一天以上就歸零 */
     fun effectiveStreak(today: LocalDate = LocalDate.now()): Int =
@@ -71,4 +78,29 @@ object Stickers {
         Sticker("LOVE", "❤️", "愛您喔"),
     )
     fun find(key: String): Sticker = all.firstOrNull { it.key == key } ?: all.first()
+}
+
+/** 回診／領藥（elders/{elderId}/appointments） */
+data class Appointment(
+    val id: String = "",
+    val type: String = TYPE_HOSPITAL,
+    val title: String = "",       // 例：台大醫院 心臟內科／社區藥局
+    val doctor: String = "",      // 例：林醫師
+    val location: String = "",    // 例：第一門診大樓 3 樓 21 診
+    val date: String = "",        // 2026-12-20
+    val time: String = "",        // 09:30
+    val notes: String = "",       // 例：帶健保卡、慢性處方箋
+) {
+    val isRefill: Boolean get() = type == TYPE_REFILL
+    val typeLabel: String get() = if (isRefill) "領藥" else "看醫生"
+    val emoji: String get() = if (isRefill) "💊" else "🏥"
+
+    fun dateTime(): LocalDateTime? = runCatching {
+        LocalDateTime.of(LocalDate.parse(date), LocalTime.parse(time))
+    }.getOrNull()
+
+    companion object {
+        const val TYPE_HOSPITAL = "HOSPITAL_VISIT"
+        const val TYPE_REFILL = "REFILL_MEDICINE"
+    }
 }

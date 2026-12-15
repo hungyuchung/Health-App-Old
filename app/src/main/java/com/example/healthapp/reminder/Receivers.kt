@@ -15,9 +15,18 @@ import java.time.LocalDate
 /** 鬧鐘響了：跳出吃藥通知，並設定明天同一時間與 15 分鐘後的再提醒 */
 class AlarmReceiver : BroadcastReceiver() {
     override fun onReceive(context: Context, intent: Intent) {
-        val time = intent.getStringExtra(ReminderScheduler.EXTRA_TIME) ?: return
         val store = LocalStore(context)
         if (store.role != UserRole.ELDER) return
+        if (intent.action == ReminderScheduler.ACTION_APPT) {
+            Notifications.showAppointment(
+                context,
+                intent.getStringExtra(ReminderScheduler.EXTRA_KEY).orEmpty(),
+                intent.getStringExtra(ReminderScheduler.EXTRA_TITLE).orEmpty(),
+                intent.getStringExtra(ReminderScheduler.EXTRA_TEXT).orEmpty(),
+            )
+            return
+        }
+        val time = intent.getStringExtra(ReminderScheduler.EXTRA_TIME) ?: return
         val slot = store.schedule.firstOrNull { it.time == time } ?: return
         val elderId = store.elderId ?: return
 
@@ -85,6 +94,9 @@ class TakeMedReceiver : BroadcastReceiver() {
 /** 手機重開機、App 更新或時間被調整後，重新設定鬧鐘 */
 class BootReceiver : BroadcastReceiver() {
     override fun onReceive(context: Context, intent: Intent) {
-        if (LocalStore(context).role == UserRole.ELDER) ReminderScheduler.scheduleAll(context)
+        if (LocalStore(context).role == UserRole.ELDER) {
+            ReminderScheduler.scheduleAll(context)
+            ReminderScheduler.rescheduleAppointmentAlarms(context)
+        }
     }
 }

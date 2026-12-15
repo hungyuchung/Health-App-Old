@@ -21,6 +21,7 @@ object Notifications {
     private const val CH_MED = "med_reminder"
     private const val CH_FAMILY = "family_updates"
     private const val CH_CHEER = "cheers"
+    private const val CH_APPT = "appointments"
 
     fun createChannels(context: Context) {
         if (Build.VERSION.SDK_INT < Build.VERSION_CODES.O) return
@@ -46,7 +47,11 @@ object Notifications {
         val cheer = NotificationChannel(CH_CHEER, "家人的鼓勵", NotificationManager.IMPORTANCE_HIGH).apply {
             description = "家人傳來的貼圖與留言"
         }
-        nm.createNotificationChannels(listOf(med, family, cheer))
+        val appt = NotificationChannel(CH_APPT, "回診與領藥提醒", NotificationManager.IMPORTANCE_HIGH).apply {
+            description = "看醫生、領藥的前一天與當天提醒"
+            enableVibration(true)
+        }
+        nm.createNotificationChannels(listOf(med, family, cheer, appt))
     }
 
     fun medNotificationId(time: String) = 1000 + time.replace(":", "").toInt()
@@ -103,6 +108,21 @@ object Notifications {
             .setAutoCancel(true)
             .build()
         notify(context, 3000, n)
+    }
+
+    fun showAppointment(context: Context, key: String, title: String, text: String) {
+        val n = NotificationCompat.Builder(context, CH_APPT)
+            .setSmallIcon(R.drawable.ic_stat_pill)
+            .setContentTitle(title)
+            .setContentText(text)
+            .setStyle(NotificationCompat.BigTextStyle().bigText(text))
+            .setPriority(NotificationCompat.PRIORITY_HIGH)
+            .setCategory(NotificationCompat.CATEGORY_EVENT)
+            .setVisibility(NotificationCompat.VISIBILITY_PUBLIC)
+            .setContentIntent(openAppIntent(context))
+            .setAutoCancel(true)
+            .build()
+        notify(context, 4000 + (key.hashCode() and 0x3FF), n)
     }
 
     private fun openAppIntent(context: Context): PendingIntent = PendingIntent.getActivity(
