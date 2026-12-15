@@ -1,5 +1,9 @@
 package com.example.healthapp.ui.elder
 
+import com.example.healthapp.ui.components.AppIcons
+import com.example.healthapp.ui.cards.ElderCardsScreen
+import com.example.healthapp.ui.components.ClayIcon
+import com.example.healthapp.ui.components.IconText
 import android.app.Application
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.foundation.layout.Arrangement
@@ -71,6 +75,15 @@ fun ElderHomeScreen(
     ElderAppContent(
         ui = ui,
         onSpeak = speaker::speak,
+        cardsTab = {
+            ElderCardsScreen(
+                profile = ui.profile,
+                today = ui.now.toLocalDate(),
+                onSpeak = speaker::speak,
+                onSave = vm::saveCard,
+                onUnlock = vm::unlock,
+            )
+        },
     ) {
         ElderHomeContent(
             ui = ui,
@@ -142,7 +155,7 @@ fun ElderHomeContent(
                     Text("$greeting，$name", style = MaterialTheme.typography.headlineLarge, fontWeight = FontWeight.Bold, color = Clay.Ink)
                     Text(chineseDate(ui.now.toLocalDate()), style = MaterialTheme.typography.titleMedium, color = Clay.InkSoft)
                 }
-                ClayRoundButton("🔊", "唸給我聽", onClick = { onSpeak(summarySpeech()) })
+                ClayRoundButton(AppIcons.Speaker, "唸給我聽", onClick = { onSpeak(summarySpeech()) })
             }
         }
 
@@ -155,6 +168,10 @@ fun ElderHomeContent(
                 ClayCard(color = Clay.GreenSoft, modifier = Modifier.fillMaxWidth()) {
                     Text("🎉 太棒了！", style = MaterialTheme.typography.headlineMedium, fontWeight = FontWeight.Bold, color = Clay.GreenInk)
                     Text("已經告訴家人您吃藥了", style = MaterialTheme.typography.titleMedium, color = Clay.GreenInk)
+                    if (ui.earnedFlowers > 0) {
+                        Spacer(Modifier.height(8.dp))
+                        Text("得到 🌸 ${ui.earnedFlowers} 朵花，可以拿去做早安圖！", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold, color = Clay.CoralInk)
+                    }
                 }
             }
         }
@@ -207,7 +224,7 @@ fun ElderHomeContent(
                             val detail = listOf(med.dosage, med.note).filter { it.isNotBlank() }.joinToString("，")
                             if (detail.isNotBlank()) Text(detail, style = MaterialTheme.typography.bodyLarge, color = Clay.InkSoft)
                         }
-                        Text("🔊", style = MaterialTheme.typography.headlineSmall)
+                        ClayIcon(AppIcons.Speaker, Clay.ButterInk, Clay.Butter, size = 48.dp, elevation = 3.dp)
                     }
                     if (med.aiSummary.isNotBlank()) {
                         Spacer(Modifier.height(8.dp))
@@ -236,7 +253,7 @@ fun ElderHomeContent(
 
         item {
             TextButton(onClick = { showSettings = true }, modifier = Modifier.fillMaxWidth()) {
-                Text("⚙️ 設定", style = MaterialTheme.typography.titleMedium, color = Clay.InkSoft)
+                IconText(AppIcons.Settings, "設定", MaterialTheme.typography.titleMedium, Clay.InkSoft, fontWeight = null)
             }
         }
     }
@@ -261,10 +278,11 @@ private fun NowCard(loaded: Boolean, current: DoseSlot?, next: DoseSlot?, hasAny
         current != null -> {
             val late = current.status == SlotStatus.MISSED
             ClayCard(color = if (late) Clay.CoralSoft else Clay.Butter, modifier = Modifier.fillMaxWidth(), contentPadding = PaddingValues(24.dp)) {
-                Text(
-                    if (late) "⏰ ${current.time} 的藥還沒吃喔" else "💊 現在該吃藥了",
-                    style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.Bold,
-                    color = if (late) Clay.CoralInk else Clay.ButterInk,
+                IconText(
+                    if (late) AppIcons.Alarm else AppIcons.Pill,
+                    if (late) "${current.time} 的藥還沒吃喔" else "現在該吃藥了",
+                    MaterialTheme.typography.headlineSmall,
+                    if (late) Clay.CoralInk else Clay.ButterInk,
                 )
                 Spacer(Modifier.height(4.dp))
                 Text(spokenTime(current.time), style = MaterialTheme.typography.titleMedium, color = Clay.InkSoft)
@@ -279,7 +297,8 @@ private fun NowCard(loaded: Boolean, current: DoseSlot?, next: DoseSlot?, hasAny
                 }
                 Spacer(Modifier.height(12.dp))
                 ClayButton(
-                    text = "✔  我吃好了",
+                    text = "我吃好了",
+                    icon = AppIcons.Check,
                     onClick = { onTaken(current) },
                     minHeight = 88.dp,
                     textStyle = MaterialTheme.typography.headlineMedium,
@@ -288,14 +307,15 @@ private fun NowCard(loaded: Boolean, current: DoseSlot?, next: DoseSlot?, hasAny
             }
         }
         !hasAny -> ClayCard(color = Clay.Sky, modifier = Modifier.fillMaxWidth()) {
-            Text("📋 還沒有設定藥品", style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.Bold, color = Clay.SkyInk)
+            IconText(AppIcons.Clipboard, "還沒有設定藥品", MaterialTheme.typography.headlineSmall, Clay.SkyInk)
             Spacer(Modifier.height(8.dp))
             Text("請家人在他的手機上幫您新增藥品，時間到了這支手機就會提醒您。", style = MaterialTheme.typography.bodyLarge, color = Clay.Ink)
         }
         else -> ClayCard(color = Clay.GreenSoft, modifier = Modifier.fillMaxWidth(), contentPadding = PaddingValues(24.dp)) {
-            Text(
-                if (next != null) "😊 現在不用吃藥" else "🎉 今天的藥都吃完了！",
-                style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.Bold, color = Clay.GreenInk,
+            IconText(
+                if (next != null) AppIcons.Smile else AppIcons.Check,
+                if (next != null) "現在不用吃藥" else "今天的藥都吃完了！",
+                MaterialTheme.typography.headlineSmall, Clay.GreenInk,
             )
             if (next != null) {
                 Spacer(Modifier.height(8.dp))
@@ -327,7 +347,7 @@ private fun CheerCard(cheer: Cheer, onSpeak: (String) -> Unit, onDismiss: () -> 
         }
         Spacer(Modifier.height(12.dp))
         Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-            ClayButton("再聽", emoji = "🔊", onClick = { onSpeak("$from 傳給您：${sticker.text}。${cheer.message}") },
+            ClayButton("再聽", icon = AppIcons.Speaker, onClick = { onSpeak("$from 傳給您：${sticker.text}。${cheer.message}") },
                 color = Clay.Surface, contentColor = Clay.LavenderInk, minHeight = 60.dp,
                 textStyle = MaterialTheme.typography.titleMedium, modifier = Modifier.weight(1f))
             ClayButton("知道了", onClick = onDismiss, color = Clay.LavenderInk, minHeight = 60.dp,
@@ -363,7 +383,7 @@ private fun ElderSettingsDialog(
                         )
                     }
                 }
-                ClayButton("顯示配對號碼", emoji = "🔗", onClick = onShowPairing, color = Clay.Sky, contentColor = Clay.SkyInk,
+                ClayButton("顯示配對號碼", icon = AppIcons.Link, onClick = onShowPairing, color = Clay.Sky, contentColor = Clay.SkyInk,
                     minHeight = 60.dp, textStyle = MaterialTheme.typography.titleMedium, modifier = Modifier.fillMaxWidth())
                 if (!confirmReset) {
                     TextButton(onClick = { confirmReset = true }) {

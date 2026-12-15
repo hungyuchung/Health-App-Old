@@ -43,6 +43,11 @@ object Clay {
     val LavenderInk = Color(0xFF55399A)
 
     val Peach = Color(0xFFFFD9C2)
+
+    // 早安康品牌色：晨光橘
+    val Sun = Color(0xFFF59A3C)
+    val SunSoft = Color(0xFFFFE6C7)
+    val SunInk = Color(0xFF9A4E08)
     val Disabled = Color(0xFFD9D2C9)
 }
 

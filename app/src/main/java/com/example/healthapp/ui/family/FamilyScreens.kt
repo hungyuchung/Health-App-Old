@@ -1,5 +1,13 @@
 package com.example.healthapp.ui.family
 
+import com.example.healthapp.data.MorningCard
+import com.example.healthapp.ui.cards.LatestCardSection
+import com.example.healthapp.ui.components.AppIcons
+import com.example.healthapp.ui.components.ClayIcon
+import com.example.healthapp.ui.components.IconText
+import com.example.healthapp.ui.components.InlineIcon
+import com.example.healthapp.ui.components.ClayRoundButton
+import androidx.compose.ui.graphics.vector.ImageVector
 import android.app.Application
 import android.net.Uri
 import androidx.activity.compose.rememberLauncherForActivityResult
@@ -77,10 +85,10 @@ import com.example.healthapp.ui.onboarding.ClayField
 import com.example.healthapp.ui.theme.Clay
 import kotlinx.coroutines.delay
 
-private enum class FamilyTab(val route: String, val emoji: String, val label: String) {
-    HOME("home", "🏠", "今天"),
-    MEDS("meds", "💊", "藥品"),
-    APPTS("appts", "🏥", "回診"),
+private enum class FamilyTab(val route: String, val icon: ImageVector, val label: String) {
+    HOME("home", AppIcons.Home, "今天"),
+    MEDS("meds", AppIcons.Pill, "藥品"),
+    APPTS("appts", AppIcons.Hospital, "回診"),
 }
 
 /** 家人端：下方三個分頁（今天／藥品／回診），編輯畫面時隱藏分頁列 */
@@ -126,7 +134,7 @@ fun FamilyApp(elderId: String, onResetRole: () -> Unit) {
                     NavigationBarItem(
                         selected = route == t.route,
                         onClick = { go(t) },
-                        icon = { Text(t.emoji, style = MaterialTheme.typography.titleLarge) },
+                        icon = { InlineIcon(t.icon, tint = if (route == t.route) Clay.GreenInk else Clay.InkSoft) },
                         label = { Text(t.label, style = MaterialTheme.typography.labelLarge) },
                         colors = NavigationBarItemDefaults.colors(
                             indicatorColor = Clay.GreenSoft,
@@ -147,6 +155,7 @@ fun FamilyHomeScreen(vm: FamilyViewModel, onManageMeds: () -> Unit, onResetRole:
     FamilyHomeContent(
         ui = ui,
         onSendCheer = vm::sendCheer,
+        onLikeCard = vm::likeCard,
         onManageMeds = onManageMeds,
         onSetElderName = vm::setElderName,
         onSetElderDisplay = vm::setElderDisplay,
@@ -162,8 +171,9 @@ fun FamilyHomeContent(
     onSendCheer: (sticker: String, message: String) -> Unit,
     onManageMeds: () -> Unit,
     onSetElderName: (String) -> Unit,
-    onSetElderDisplay: (fontScale: Float?, showAppointments: Boolean?, showHealth: Boolean?) -> Unit,
+    onSetElderDisplay: (ElderDisplay) -> Unit,
     onResetRole: () -> Unit,
+    onLikeCard: (MorningCard) -> Unit = {},
 ) {
     val name = ui.profile.displayName()
     val done = ui.slots.count { it.status == SlotStatus.DONE }
@@ -191,14 +201,14 @@ fun FamilyHomeContent(
                     Text("$name 今天的狀況", style = MaterialTheme.typography.headlineMedium, fontWeight = FontWeight.Bold, color = Clay.Ink)
                     Text(chineseDate(ui.now.toLocalDate()), style = MaterialTheme.typography.bodyLarge, color = Clay.InkSoft)
                 }
-                TextButton(onClick = { showSettings = true }) { Text("⚙️", style = MaterialTheme.typography.headlineSmall) }
+                ClayRoundButton(AppIcons.Settings, "設定", onClick = { showSettings = true }, color = Clay.Surface, tint = Clay.InkSoft, size = 56.dp)
             }
         }
 
         if (missed.isNotEmpty()) {
             item {
                 ClayCard(color = Clay.CoralSoft, modifier = Modifier.fillMaxWidth()) {
-                    Text("⚠️ ${missed.joinToString("、") { it.time }} 的藥還沒吃", style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold, color = Clay.CoralInk)
+                    IconText(AppIcons.Warning, "${missed.joinToString("、") { it.time }} 的藥還沒吃", MaterialTheme.typography.titleLarge, Clay.CoralInk)
                     Text("要不要打個電話關心一下？", style = MaterialTheme.typography.bodyMedium, color = Clay.Ink)
                 }
             }
@@ -228,10 +238,12 @@ fun FamilyHomeContent(
                     )
                 }
                 Spacer(Modifier.height(16.dp))
-                ClayButton("管理藥品", emoji = "💊", onClick = onManageMeds, color = Clay.Green, minHeight = 60.dp,
+                ClayButton("管理藥品", icon = AppIcons.Pill, onClick = onManageMeds, color = Clay.Green, minHeight = 60.dp,
                     textStyle = MaterialTheme.typography.titleMedium, modifier = Modifier.fillMaxWidth())
             }
         }
+
+        item { LatestCardSection(name, ui.profile, ui.latestCard, ui.now.toLocalDate(), onLikeCard) }
 
         if (ui.slots.isNotEmpty()) {
             item { SectionTitle("今天的時段") }
@@ -277,7 +289,7 @@ fun FamilyHomeContent(
 @Composable
 private fun FamilySettingsDialog(
     onSetElderName: (String) -> Unit,
-    onSetElderDisplay: (Float?, Boolean?, Boolean?) -> Unit,
+    onSetElderDisplay: (ElderDisplay) -> Unit,
     profile: com.example.healthapp.data.ElderProfile,
     members: List<String>,
     onResetRole: () -> Unit,
@@ -298,14 +310,17 @@ private fun FamilySettingsDialog(
                     Text("字體", style = MaterialTheme.typography.bodyMedium, color = Clay.InkSoft)
                     listOf(1.0f to "大", 1.2f to "特大").forEach { (scale, label) ->
                         val on = kotlin.math.abs(profile.fontScale - scale) < 0.01f
-                        ClayButton(label, onClick = { onSetElderDisplay(scale, null, null) }, minHeight = 48.dp,
+                        ClayButton(label, onClick = { onSetElderDisplay(ElderDisplay(fontScale = scale)) }, minHeight = 48.dp,
                             textStyle = MaterialTheme.typography.titleSmall,
                             color = if (on) Clay.Green else Clay.Cream, contentColor = if (on) Color.White else Clay.Ink,
                             modifier = Modifier.weight(1f))
                     }
                 }
-                ToggleRow("顯示「看醫生」分頁", profile.showAppointments) { onSetElderDisplay(null, it, null) }
-                ToggleRow("顯示「健康知識」分頁", profile.showHealth) { onSetElderDisplay(null, null, it) }
+                ToggleRow("顯示「看醫生」分頁", profile.showAppointments) { onSetElderDisplay(ElderDisplay(showAppointments = it)) }
+                ToggleRow("顯示「健康知識」分頁", profile.showHealth) { onSetElderDisplay(ElderDisplay(showHealth = it)) }
+                if (profile.showHealth) {
+                    ToggleRow("　└ 顯示「撥打電話」", profile.showHelpLines) { onSetElderDisplay(ElderDisplay(showHelpLines = it)) }
+                }
                 Text("已連結的家人：${members.joinToString("、").ifBlank { "—" }}", style = MaterialTheme.typography.bodyMedium, color = Clay.InkSoft)
                 if (!confirmReset) {
                     TextButton(onClick = { confirmReset = true }) {
@@ -364,7 +379,7 @@ fun MedicationListContent(ui: FamilyUi, onEdit: (String) -> Unit) {
         items(ui.meds, key = { it.id }) { med ->
             ClayCard(color = if (med.active) Clay.Surface else Clay.Disabled, onClick = { onEdit(med.id) }, modifier = Modifier.fillMaxWidth()) {
                 Row(verticalAlignment = Alignment.CenterVertically) {
-                    Text("💊", style = MaterialTheme.typography.headlineMedium)
+                    ClayIcon(AppIcons.Pill, Clay.GreenInk, Clay.GreenSoft, size = 52.dp, elevation = 3.dp)
                     Spacer(Modifier.width(12.dp))
                     Column(Modifier.weight(1f)) {
                         Text(med.name, style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold, color = Clay.Ink)
@@ -372,11 +387,11 @@ fun MedicationListContent(ui: FamilyUi, onEdit: (String) -> Unit) {
                         if (detail.isNotBlank()) Text(detail, style = MaterialTheme.typography.bodyMedium, color = Clay.InkSoft)
                         if (!med.active) Text("（已暫停提醒）", style = MaterialTheme.typography.bodySmall, color = Clay.InkSoft)
                     }
-                    Text("✏️", style = MaterialTheme.typography.titleLarge)
+                    InlineIcon(AppIcons.Edit, tint = Clay.InkSoft)
                 }
                 Spacer(Modifier.height(10.dp))
                 FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                    med.times.forEach { ClayChip("⏰ $it", Clay.Butter, Clay.ButterInk) }
+                    med.times.forEach { ClayChip(it, Clay.Butter, Clay.ButterInk) }
                 }
             }
         }
@@ -454,18 +469,18 @@ fun MedicationEditScreen(vm: FamilyViewModel, medId: String, onDone: () -> Unit)
         Text(if (original == null) "新增藥品" else "編輯藥品", style = MaterialTheme.typography.headlineMedium, fontWeight = FontWeight.Bold, color = Clay.Ink)
 
         ClayCard(Modifier.fillMaxWidth(), color = Clay.Sky) {
-            Text("📷 拍藥袋，自動填入", style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold, color = Clay.SkyInk)
+            IconText(AppIcons.Camera, "拍藥袋，自動填入", MaterialTheme.typography.titleLarge, Clay.SkyInk)
             Text("把藥袋放平、光線充足，拍清楚藥名和用法", style = MaterialTheme.typography.bodySmall, color = Clay.Ink)
             Spacer(Modifier.height(12.dp))
             Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                ClayButton("拍照", emoji = "📷", enabled = !scanning, minHeight = 56.dp, textStyle = MaterialTheme.typography.titleMedium,
+                ClayButton("拍照", icon = AppIcons.Camera, enabled = !scanning, minHeight = 56.dp, textStyle = MaterialTheme.typography.titleMedium,
                     color = Clay.SkyInk, modifier = Modifier.weight(1f),
                     onClick = {
                         val uri = DrugBagScanner.newPhotoUri(context)
                         photoUri = uri
                         runCatching { takePicture.launch(uri) }.onFailure { scanStatus = "找不到相機 App" }
                     })
-                ClayButton("相簿", emoji = "🖼️", enabled = !scanning, minHeight = 56.dp, textStyle = MaterialTheme.typography.titleMedium,
+                ClayButton("相簿", icon = AppIcons.Gallery, enabled = !scanning, minHeight = 56.dp, textStyle = MaterialTheme.typography.titleMedium,
                     color = Clay.Surface, contentColor = Clay.SkyInk, modifier = Modifier.weight(1f),
                     onClick = { pickImage.launch(PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly)) })
             }
@@ -496,12 +511,12 @@ fun MedicationEditScreen(vm: FamilyViewModel, medId: String, onDone: () -> Unit)
         }
 
         ClayCard(Modifier.fillMaxWidth(), color = Clay.Lavender) {
-            Text("✨ 長輩看得懂的說明", style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold, color = Clay.LavenderInk)
+            IconText(AppIcons.Sparkle, "長輩看得懂的說明", MaterialTheme.typography.titleLarge, Clay.LavenderInk)
             Spacer(Modifier.height(10.dp))
             ClayField("白話說明", aiSummary, { aiSummary = it }, singleLine = false, placeholder = "例如：這是降血壓的藥，每天都要吃，不要自己停藥")
             Spacer(Modifier.height(10.dp))
             ClayButton(
-                if (aiBusy) "AI 撰寫中…" else "用 AI 幫我寫", emoji = "✨",
+                if (aiBusy) "AI 撰寫中…" else "用 AI 幫我寫", icon = AppIcons.Sparkle,
                 enabled = name.isNotBlank() && !aiBusy, minHeight = 56.dp,
                 textStyle = MaterialTheme.typography.titleMedium, color = Clay.LavenderInk, modifier = Modifier.fillMaxWidth(),
                 onClick = {
@@ -569,7 +584,7 @@ fun MedicationEditScreen(vm: FamilyViewModel, medId: String, onDone: () -> Unit)
         }
 
         ClayButton(
-            "儲存", emoji = "💾",
+            "儲存", icon = AppIcons.Save,
             enabled = name.isNotBlank() && times.isNotEmpty(),
             modifier = Modifier.fillMaxWidth(),
             onClick = {

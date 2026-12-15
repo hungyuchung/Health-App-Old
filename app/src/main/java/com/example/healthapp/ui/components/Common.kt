@@ -74,8 +74,8 @@ fun plantFor(streak: Int): Pair<String, String> = when {
 @Composable
 fun SlotRow(slot: DoseSlot, modifier: Modifier = Modifier, trailing: @Composable (() -> Unit)? = null) {
     val (bg, chipText, chipBg, chipFg) = when (slot.status) {
-        SlotStatus.DONE -> Quad(Clay.Surface, "✔ 已吃", Clay.GreenSoft, Clay.GreenInk)
-        SlotStatus.DUE -> Quad(Clay.Butter, "⏰ 現在", Clay.Surface, Clay.ButterInk)
+        SlotStatus.DONE -> Quad(Clay.Surface, "已吃", Clay.GreenSoft, Clay.GreenInk)
+        SlotStatus.DUE -> Quad(Clay.Butter, "現在", Clay.Surface, Clay.ButterInk)
         SlotStatus.MISSED -> Quad(Clay.CoralSoft, "還沒吃", Clay.Surface, Clay.CoralInk)
         SlotStatus.UPCOMING -> Quad(Clay.Surface, "還沒到", Clay.Cream, Clay.InkSoft)
     }

@@ -1,5 +1,11 @@
 package com.example.healthapp.ui.elder
 
+import com.example.healthapp.ui.components.AppIcons
+import com.example.healthapp.ui.components.ClayIcon
+import com.example.healthapp.ui.components.IconText
+import com.example.healthapp.ui.components.InlineIcon
+import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.graphics.Color
 import android.content.ActivityNotFoundException
 import android.content.Context
 import android.content.Intent
@@ -48,10 +54,11 @@ import java.time.LocalDate
 import java.time.LocalDateTime
 import java.time.temporal.ChronoUnit
 
-enum class ElderTab(val emoji: String, val label: String) {
-    MEDS("💊", "吃藥"),
-    APPOINTMENTS("🏥", "看醫生"),
-    HEALTH("📖", "健康知識"),
+enum class ElderTab(val icon: ImageVector, val label: String) {
+    MEDS(AppIcons.Pill, "吃藥"),
+    CARDS(AppIcons.Sun, "早安圖"),
+    APPOINTMENTS(AppIcons.Hospital, "看醫生"),
+    HEALTH(AppIcons.Book, "健康"),
 }
 
 /** 長輩端外框：上方內容＋下方超大分頁按鈕（家人可遠端關掉不需要的分頁） */
@@ -60,10 +67,12 @@ fun ElderAppContent(
     ui: ElderUi,
     onSpeak: (String) -> Unit,
     initialTab: ElderTab = ElderTab.MEDS,
+    cardsTab: @Composable () -> Unit = {},
     medsTab: @Composable () -> Unit,
 ) {
     val tabs = buildList {
         add(ElderTab.MEDS)
+        add(ElderTab.CARDS)
         if (ui.profile.showAppointments) add(ElderTab.APPOINTMENTS)
         if (ui.profile.showHealth) add(ElderTab.HEALTH)
     }
@@ -76,8 +85,10 @@ fun ElderAppContent(
         Box(Modifier.weight(1f)) {
             when (tab) {
                 ElderTab.MEDS -> medsTab()
+                ElderTab.CARDS -> cardsTab()
                 ElderTab.APPOINTMENTS -> ElderAppointmentsContent(ui.appointments, ui.now, onSpeak)
                 ElderTab.HEALTH -> HealthTabContent(
+                    showHelpLines = ui.profile.showHelpLines,
                     onSpeak = onSpeak,
                     onOpenUrl = { openUrl(context, it) },
                     onDial = { dial(context, it) },
@@ -99,7 +110,7 @@ fun ElderAppContent(
                         onClick = { chosen = t },
                         modifier = Modifier.weight(1f),
                     ) {
-                        Text(t.emoji, style = MaterialTheme.typography.headlineSmall, modifier = Modifier.align(Alignment.CenterHorizontally))
+                        InlineIcon(t.icon, tint = if (selected) Clay.GreenInk else Clay.InkSoft, size = 34.dp, modifier = Modifier.align(Alignment.CenterHorizontally))
                         Text(
                             t.label, style = MaterialTheme.typography.titleSmall,
                             fontWeight = if (selected) FontWeight.Bold else FontWeight.Normal,
@@ -152,7 +163,7 @@ fun ElderAppointmentsContent(all: List<Appointment>, now: LocalDateTime, onSpeak
                     Text("看醫生、領藥", style = MaterialTheme.typography.headlineLarge, fontWeight = FontWeight.Bold, color = Clay.Ink)
                     Text("今天是 ${chineseDate(today)}", style = MaterialTheme.typography.titleMedium, color = Clay.InkSoft)
                 }
-                ClayRoundButton("🔊", "唸給我聽", onClick = {
+                ClayRoundButton(AppIcons.Speaker, "唸給我聽", onClick = {
                     onSpeak(
                         upcoming.firstOrNull()?.let { "下一次：" + appointmentSpeech(it, today) }
                             ?: "最近沒有要看醫生或領藥。"
@@ -163,7 +174,7 @@ fun ElderAppointmentsContent(all: List<Appointment>, now: LocalDateTime, onSpeak
         if (upcoming.isEmpty()) {
             item {
                 ClayCard(color = Clay.GreenSoft, modifier = Modifier.fillMaxWidth(), contentPadding = PaddingValues(24.dp)) {
-                    Text("😊 最近沒有要看醫生", style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.Bold, color = Clay.GreenInk)
+                    IconText(AppIcons.Smile, "最近沒有要看醫生", MaterialTheme.typography.headlineSmall, Clay.GreenInk)
                     Spacer(Modifier.height(8.dp))
                     Text("家人幫您加上預約後，前一天晚上和當天都會提醒您。", style = MaterialTheme.typography.bodyLarge, color = Clay.Ink)
                 }
@@ -190,7 +201,7 @@ fun AppointmentCard(a: Appointment, today: LocalDate, onSpeak: (String) -> Unit,
         Row(verticalAlignment = Alignment.CenterVertically) {
             ClayChip(countdown, if (soon) Clay.Coral else Clay.Cream, if (soon) androidx.compose.ui.graphics.Color.White else Clay.Ink)
             Spacer(Modifier.weight(1f))
-            Text("${a.emoji} ${a.typeLabel}", style = MaterialTheme.typography.titleMedium, color = Clay.InkSoft)
+            IconText(if (a.isRefill) AppIcons.Pill else AppIcons.Hospital, a.typeLabel, MaterialTheme.typography.titleMedium, Clay.InkSoft, fontWeight = null)
         }
         Spacer(Modifier.height(10.dp))
         Text(chineseDate(d), style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.Bold, color = Clay.Ink)
@@ -202,7 +213,11 @@ fun AppointmentCard(a: Appointment, today: LocalDate, onSpeak: (String) -> Unit,
         if (a.notes.isNotBlank()) {
             Spacer(Modifier.height(10.dp))
             Box(Modifier.fillMaxWidth().clay(Clay.Peach, cornerRadius = 16.dp, elevation = 2.dp).padding(12.dp)) {
-                Text("📝 記得：${a.notes}", style = MaterialTheme.typography.bodyLarge, color = Clay.Ink)
+                Row {
+                    InlineIcon(AppIcons.Note, tint = Clay.CoralInk, size = 26.dp)
+                    Spacer(Modifier.width(6.dp))
+                    Text("記得：${a.notes}", style = MaterialTheme.typography.bodyLarge, color = Clay.Ink)
+                }
             }
         }
         trailing?.let {
@@ -213,7 +228,13 @@ fun AppointmentCard(a: Appointment, today: LocalDate, onSpeak: (String) -> Unit,
 }
 
 @Composable
-fun HealthTabContent(onSpeak: (String) -> Unit, onOpenUrl: (String) -> Unit, onDial: (String) -> Unit, initiallyOpen: String? = null) {
+fun HealthTabContent(
+    onSpeak: (String) -> Unit,
+    onOpenUrl: (String) -> Unit,
+    onDial: (String) -> Unit,
+    showHelpLines: Boolean = true,
+    initiallyOpen: String? = null,
+) {
     var open by remember { mutableStateOf(initiallyOpen) }
     LazyColumn(
         Modifier.fillMaxSize(),
@@ -227,17 +248,18 @@ fun HealthTabContent(onSpeak: (String) -> Unit, onOpenUrl: (String) -> Unit, onD
         items(HealthContent.topics, key = { it.id }) { t ->
             TopicCard(t, expanded = open == t.id, onToggle = { open = if (open == t.id) null else t.id }, onSpeak = onSpeak, onOpenUrl = onOpenUrl)
         }
-        item { SectionTitle("需要幫忙時，按一下就能打電話") }
-        items(HealthContent.helpLines, key = { it.number }) { h ->
+        if (showHelpLines) item { SectionTitle("需要幫忙時，按一下就能打電話") }
+        items(if (showHelpLines) HealthContent.helpLines else emptyList(), key = { it.number }) { h ->
             ClayCard(color = if (h.number == "119") Clay.CoralSoft else Clay.Surface, onClick = { onDial(h.number) }, modifier = Modifier.fillMaxWidth()) {
                 Row(verticalAlignment = Alignment.CenterVertically) {
-                    Text(h.emoji, style = MaterialTheme.typography.displaySmall)
+                    ClayIcon(AppIcons.helpLine(h.number), if (h.number == "119") Color.White else Clay.GreenInk, if (h.number == "119") Clay.Coral else Clay.GreenSoft)
                     Spacer(Modifier.width(14.dp))
                     Column(Modifier.weight(1f)) {
                         Text("${h.number}　${h.title}", style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold, color = Clay.Ink)
                         Text(h.subtitle, style = MaterialTheme.typography.bodyMedium, color = Clay.InkSoft)
                     }
-                    Text("📞", style = MaterialTheme.typography.headlineSmall)
+                    Spacer(Modifier.width(8.dp))
+                    ClayIcon(AppIcons.Phone, Clay.GreenInk, Clay.Surface, size = 48.dp, elevation = 3.dp)
                 }
             }
         }
@@ -251,7 +273,7 @@ fun HealthTabContent(onSpeak: (String) -> Unit, onOpenUrl: (String) -> Unit, onD
 private fun TopicCard(t: HealthTopic, expanded: Boolean, onToggle: () -> Unit, onSpeak: (String) -> Unit, onOpenUrl: (String) -> Unit) {
     ClayCard(color = if (expanded) Clay.GreenSoft else Clay.Surface, onClick = onToggle, modifier = Modifier.fillMaxWidth()) {
         Row(verticalAlignment = Alignment.CenterVertically) {
-            Text(t.emoji, style = MaterialTheme.typography.displaySmall)
+            ClayIcon(AppIcons.topic(t.id), Clay.GreenInk, if (expanded) Clay.Surface else Clay.GreenSoft)
             Spacer(Modifier.width(14.dp))
             Text(t.title, style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.Bold, color = Clay.Ink, modifier = Modifier.weight(1f))
             Text(if (expanded) "▲" else "▼", style = MaterialTheme.typography.titleLarge, color = Clay.InkSoft)
@@ -267,10 +289,10 @@ private fun TopicCard(t: HealthTopic, expanded: Boolean, onToggle: () -> Unit, o
                 }
                 Spacer(Modifier.height(12.dp))
                 Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                    ClayButton("聽", emoji = "🔊", onClick = { onSpeak(t.title + "。" + t.points.joinToString("。")) },
+                    ClayButton("聽", icon = AppIcons.Speaker, onClick = { onSpeak(t.title + "。" + t.points.joinToString("。")) },
                         color = Clay.Butter, contentColor = Clay.ButterInk, minHeight = 60.dp,
                         textStyle = MaterialTheme.typography.titleMedium, modifier = Modifier.weight(1f))
-                    ClayButton("網站", emoji = "🌐", onClick = { onOpenUrl(t.sourceUrl) },
+                    ClayButton("網站", icon = AppIcons.Web, onClick = { onOpenUrl(t.sourceUrl) },
                         color = Clay.Surface, contentColor = Clay.SkyInk, minHeight = 60.dp,
                         textStyle = MaterialTheme.typography.titleMedium, modifier = Modifier.weight(1f))
                 }

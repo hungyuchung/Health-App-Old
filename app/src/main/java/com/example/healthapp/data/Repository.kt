@@ -5,6 +5,7 @@ import com.google.firebase.Timestamp
 import com.google.firebase.auth.FirebaseAuth
 import com.google.firebase.firestore.DocumentReference
 import com.google.firebase.firestore.DocumentSnapshot
+import com.google.firebase.firestore.FieldValue
 import com.google.firebase.firestore.FirebaseFirestore
 import com.google.firebase.firestore.FirebaseFirestoreException
 import com.google.firebase.firestore.Query
@@ -48,6 +49,7 @@ object Repo {
     private fun cheers(elderId: String) = elder(elderId).collection("cheers")
     private fun members(elderId: String) = elder(elderId).collection("members")
     private fun appointments(elderId: String) = elder(elderId).collection("appointments")
+    private fun cards(elderId: String) = elder(elderId).collection("cards")
 
     // ---------- 登入與配對 ----------
 
@@ -171,8 +173,15 @@ object Repo {
     }
 
     /** 長輩畫面設定：字體大小、要不要顯示「看醫生」「健康知識」分頁 */
-    suspend fun setElderDisplay(elderId: String, fontScale: Float? = null, showAppointments: Boolean? = null, showHealth: Boolean? = null) {
+    suspend fun setElderDisplay(
+        elderId: String,
+        fontScale: Float? = null,
+        showAppointments: Boolean? = null,
+        showHealth: Boolean? = null,
+        showHelpLines: Boolean? = null,
+    ) {
         val data = buildMap<String, Any> {
+            showHelpLines?.let { put("showHelpLines", it) }
             fontScale?.let { put("fontScale", it.toDouble()) }
             showAppointments?.let { put("showAppointments", it) }
             showHealth?.let { put("showHealth", it) }
@@ -201,7 +210,9 @@ object Repo {
         time: String,
         meds: List<Pair<String, String>>,
         expectedDoses: Int,
-    ) {
+    ): Int {
+        val already = getLogs(elderId, date).filter { it.time == time }.map { it.medId }.toSet()
+        val fresh = meds.filter { it.first !in already }
         val batch = db.batch()
         val now = System.currentTimeMillis()
         meds.forEach { (id, name) ->
@@ -214,21 +225,66 @@ object Repo {
             )
         }
         batch.commit().awaitQuick()
-        updateStreak(elderId, date, expectedDoses)
+        // 按時（前後 30 分鐘內）才給花；晚了不給但也不扣
+        var earned = if (fresh.isNotEmpty() && isOnTime(date, time)) FlowerRules.ON_TIME else 0
+        earned += updateStreak(elderId, date, expectedDoses)
+        if (earned > 0) elder(elderId).set(mapOf("flowers" to FieldValue.increment(earned.toLong())), SetOptions.merge()).awaitQuick()
+        return earned
     }
+
+    private fun isOnTime(date: String, time: String): Boolean = runCatching {
+        val due = java.time.LocalDateTime.of(LocalDate.parse(date), java.time.LocalTime.parse(time))
+        kotlin.math.abs(java.time.Duration.between(due, java.time.LocalDateTime.now()).toMinutes()) <= FlowerRules.ON_TIME_WINDOW_MIN
+    }.getOrDefault(false)
 
     suspend fun takenMedIds(elderId: String, date: String, time: String): Set<String> =
         getLogs(elderId, date).filter { it.time == time && it.status == DoseLog.STATUS_TAKEN }.map { it.medId }.toSet()
 
-    private suspend fun updateStreak(elderId: String, date: String, expectedDoses: Int) {
-        if (expectedDoses <= 0) return
+    /** 一天全部吃完 → 連續天數 +1；回傳這次額外得到的花 */
+    private suspend fun updateStreak(elderId: String, date: String, expectedDoses: Int): Int {
+        if (expectedDoses <= 0) return 0
         val taken = getLogs(elderId, date).count { it.status == DoseLog.STATUS_TAKEN }
-        if (taken < expectedDoses) return
+        if (taken < expectedDoses) return 0
         val profile = getProfile(elderId)
-        if (profile.lastFullDay == date) return
+        if (profile.lastFullDay == date) return 0
         val yesterday = LocalDate.parse(date).minusDays(1).toString()
         val streak = if (profile.lastFullDay == yesterday) profile.streakDays + 1 else 1
         elder(elderId).set(mapOf("streakDays" to streak, "lastFullDay" to date), SetOptions.merge()).awaitQuick()
+        return FlowerRules.FULL_DAY + if (streak % 7 == 0) FlowerRules.STREAK_7 else 0
+    }
+
+    // ---------- 早安圖 ----------
+
+    fun cardsFlow(elderId: String): Flow<List<MorningCard>> =
+        cards(elderId).orderBy("createdAt", Query.Direction.DESCENDING).limit(20).asFlow { it.documents.map(::toCard) }
+
+    suspend fun getLatestCard(elderId: String): MorningCard? =
+        cards(elderId).orderBy("createdAt", Query.Direction.DESCENDING).limit(1).getBest()?.documents?.firstOrNull()?.let(::toCard)
+
+    /** 存一張早安圖；cost = 這張要用掉的花（今天第一張免費） */
+    suspend fun saveCard(elderId: String, card: MorningCard, cost: Int) {
+        val batch = db.batch()
+        batch.set(cards(elderId).document(), mapOf(
+            "background" to card.background, "greeting" to card.greeting, "sticker" to card.sticker,
+            "date" to card.date, "createdAt" to System.currentTimeMillis(), "liked" to false,
+        ))
+        val update = mutableMapOf<String, Any>("cardsMade" to FieldValue.increment(1))
+        if (cost > 0) update["flowers"] = FieldValue.increment(-cost.toLong()) else update["lastFreeCardDate"] = card.date
+        batch.set(elder(elderId), update, SetOptions.merge())
+        batch.commit().awaitQuick()
+    }
+
+    suspend fun unlockBackground(elderId: String, bg: CardBackground) {
+        elder(elderId).set(mapOf(
+            "unlockedBgs" to FieldValue.arrayUnion(bg.key),
+            "flowers" to FieldValue.increment(-bg.price.toLong()),
+        ), SetOptions.merge()).awaitQuick()
+    }
+
+    /** 家人按讚：標記這張圖，並送一則鼓勵給長輩（長輩會看到並聽到） */
+    suspend fun likeCard(elderId: String, cardId: String, fromName: String) {
+        cards(elderId).document(cardId).update("liked", true).awaitQuick()
+        sendCheer(elderId, fromName, "LIKE", "好喜歡您的早安圖！")
     }
 
     suspend fun sendCheer(elderId: String, fromName: String, sticker: String, message: String) {
@@ -249,6 +305,21 @@ object Repo {
         fontScale = (d.getDouble("fontScale") ?: 1.0).toFloat(),
         showAppointments = d.getBoolean("showAppointments") ?: true,
         showHealth = d.getBoolean("showHealth") ?: true,
+        showHelpLines = d.getBoolean("showHelpLines") ?: true,
+        flowers = (d.getLong("flowers") ?: 0L).toInt().coerceAtLeast(0),
+        unlockedBgs = (d.get("unlockedBgs") as? List<*>)?.filterIsInstance<String>().orEmpty(),
+        lastFreeCardDate = d.getString("lastFreeCardDate").orEmpty(),
+        cardsMade = (d.getLong("cardsMade") ?: 0L).toInt(),
+    )
+
+    private fun toCard(d: DocumentSnapshot) = MorningCard(
+        id = d.id,
+        background = d.getString("background").orEmpty(),
+        greeting = d.getString("greeting").orEmpty(),
+        sticker = d.getString("sticker").orEmpty(),
+        date = d.getString("date").orEmpty(),
+        createdAt = d.getLong("createdAt") ?: 0L,
+        liked = d.getBoolean("liked") ?: false,
     )
 
     private fun toAppointment(d: DocumentSnapshot) = Appointment(

@@ -16,7 +16,7 @@ class AiException(message: String) : Exception(message)
  */
 object AiHelper {
     /** 若 Google 更新模型名稱導致錯誤，改這裡即可 */
-    const val MODEL = "gemini-2.5-flash"
+    const val MODEL = "gemini-3.5-flash-lite"
 
     private val textModel by lazy {
         Firebase.ai(backend = GenerativeBackend.googleAI()).generativeModel(MODEL)
@@ -67,7 +67,8 @@ object AiHelper {
                 when {
                     msg.contains("not been used", true) || msg.contains("disabled", true) || msg.contains("PERMISSION_DENIED") ->
                         "Firebase 尚未啟用 AI Logic，請依照 README 設定"
-                    msg.contains("not found", true) || msg.contains("404") -> "AI 模型名稱已更新，請修改 AiHelper.MODEL"
+                    msg.contains("not found", true) || msg.contains("404") || msg.contains("no longer available", true) ->
+                        "AI 模型已停用，請把 AiHelper.MODEL 改成錯誤訊息建議的新模型名稱\n（$msg）"
                     else -> "AI 暫時無法使用，請確認網路後再試（$msg）"
                 }
             )

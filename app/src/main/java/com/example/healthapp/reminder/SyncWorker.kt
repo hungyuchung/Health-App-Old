@@ -20,7 +20,7 @@ import java.util.concurrent.TimeUnit
 /**
  * 每 15 分鐘在背景執行一次（不需要另外架伺服器）：
  *  - 長輩手機：同步家人改過的藥品並重設鬧鐘、通知新的鼓勵
- *  - 家人手機：長輩吃藥了就通知；超過時間沒吃也通知
+ *  - 家人手機：長輩吃藥了就通知；超過時間沒吃也通知；長輩做了早安圖也通知
  */
 class SyncWorker(context: Context, params: WorkerParameters) : CoroutineWorker(context, params) {
 
@@ -56,6 +56,14 @@ class SyncWorker(context: Context, params: WorkerParameters) : CoroutineWorker(c
     private suspend fun familyWork(ctx: Context, store: LocalStore, elderId: String) {
         val today = LocalDate.now().toString()
         val name = Repo.getProfile(elderId).displayName()
+        // 長輩今天做了新的早安圖
+        Repo.getLatestCard(elderId)?.takeIf { it.date == today }?.let { card ->
+            val key = "card_${today}_${card.id}"
+            if (!store.wasNotified(key)) {
+                store.markNotified(key, today)
+                Notifications.showFamily(ctx, 2999, "$name 傳來一張早安圖 ${card.sticker}", "「${card.greeting}」打開 App 看看，按個讚吧！")
+            }
+        }
         val slots = buildSlots(Repo.getMeds(elderId), Repo.getLogs(elderId, today))
         slots.forEach { slot ->
             val id = 2000 + slot.time.replace(":", "").toInt()

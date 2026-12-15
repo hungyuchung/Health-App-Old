@@ -1,5 +1,6 @@
 package com.example.healthapp.ui.family
 
+import com.example.healthapp.data.MorningCard
 import android.app.Application
 import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
@@ -24,6 +25,14 @@ import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
 import java.time.LocalDateTime
 
+/** 家人要改的長輩畫面設定（null = 不改） */
+data class ElderDisplay(
+    val fontScale: Float? = null,
+    val showAppointments: Boolean? = null,
+    val showHealth: Boolean? = null,
+    val showHelpLines: Boolean? = null,
+)
+
 data class FamilyUi(
     val loaded: Boolean = false,
     val profile: ElderProfile = ElderProfile(),
@@ -31,6 +40,7 @@ data class FamilyUi(
     val slots: List<DoseSlot> = emptyList(),
     val members: List<Member> = emptyList(),
     val appointments: List<Appointment> = emptyList(),
+    val latestCard: MorningCard? = null,
     val now: LocalDateTime = LocalDateTime.now(),
 )
 
@@ -63,15 +73,19 @@ class FamilyViewModel(app: Application, val elderId: String) : AndroidViewModel(
             now = now,
         )
     }.combine(Repo.appointmentsFlow(elderId)) { u, appts -> u.copy(appointments = appts) }
+    .combine(Repo.cardsFlow(elderId)) { u, cards -> u.copy(latestCard = cards.firstOrNull()) }
     .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), FamilyUi())
 
     fun saveMedication(med: Medication) = viewModelScope.launch { Repo.saveMedication(elderId, med) }
     fun deleteMedication(id: String) = viewModelScope.launch { Repo.deleteMedication(elderId, id) }
     fun saveAppointment(a: Appointment) = viewModelScope.launch { Repo.saveAppointment(elderId, a) }
     fun deleteAppointment(id: String) = viewModelScope.launch { Repo.deleteAppointment(elderId, id) }
-    fun setElderDisplay(fontScale: Float? = null, showAppointments: Boolean? = null, showHealth: Boolean? = null) =
-        viewModelScope.launch { Repo.setElderDisplay(elderId, fontScale, showAppointments, showHealth) }
+    fun setElderDisplay(display: ElderDisplay) =
+        viewModelScope.launch { Repo.setElderDisplay(elderId, display.fontScale, display.showAppointments, display.showHealth, display.showHelpLines) }
     fun setElderName(name: String) = viewModelScope.launch { Repo.setElderName(elderId, name) }
+    fun likeCard(card: MorningCard) = viewModelScope.launch {
+        runCatching { Repo.likeCard(elderId, card.id, myName.ifBlank { "家人" }) }
+    }
     fun sendCheer(sticker: String, message: String) = viewModelScope.launch {
         Repo.sendCheer(elderId, myName.ifBlank { "家人" }, sticker, message)
     }

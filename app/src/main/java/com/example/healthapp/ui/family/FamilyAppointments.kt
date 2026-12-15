@@ -1,5 +1,7 @@
 package com.example.healthapp.ui.family
 
+import com.example.healthapp.ui.components.AppIcons
+import com.example.healthapp.ui.components.IconText
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
@@ -65,7 +67,7 @@ fun AppointmentListContent(ui: FamilyUi, onEdit: (String) -> Unit) {
         }
         items(upcoming, key = { it.id }) { a ->
             AppointmentCard(a, today, onSpeak = { onEdit(a.id) }, highlight = a == upcoming.first()) {
-                Text("✏️ 按一下編輯", style = MaterialTheme.typography.bodySmall, color = Clay.InkSoft)
+                IconText(AppIcons.Edit, "按一下編輯", MaterialTheme.typography.bodySmall, Clay.InkSoft, fontWeight = null)
             }
         }
         if (past.isNotEmpty()) {
@@ -104,7 +106,7 @@ fun AppointmentEditScreen(vm: FamilyViewModel, apptId: String, onDone: () -> Uni
         Text(if (original == null) "新增回診／領藥" else "編輯回診／領藥", style = MaterialTheme.typography.headlineMedium, fontWeight = FontWeight.Bold, color = Clay.Ink)
 
         Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-            listOf(Appointment.TYPE_HOSPITAL to "🏥 看醫生", Appointment.TYPE_REFILL to "💊 領藥").forEach { (t, label) ->
+            listOf(Appointment.TYPE_HOSPITAL to "看醫生", Appointment.TYPE_REFILL to "領藥").forEach { (t, label) ->
                 val on = type == t
                 ClayButton(label, onClick = { type = t }, minHeight = 60.dp, textStyle = MaterialTheme.typography.titleMedium,
                     color = if (on) Clay.Green else Clay.Cream, contentColor = if (on) Color.White else Clay.Ink,
@@ -116,7 +118,7 @@ fun AppointmentEditScreen(vm: FamilyViewModel, apptId: String, onDone: () -> Uni
             Text("什麼時候？", style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold, color = Clay.Ink)
             Spacer(Modifier.height(12.dp))
             Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                ClayButton("📅 ${chineseDate(date)}", onClick = { pickDate = true }, minHeight = 56.dp,
+                ClayButton(chineseDate(date), icon = AppIcons.Calendar, onClick = { pickDate = true }, minHeight = 56.dp,
                     textStyle = MaterialTheme.typography.titleSmall, color = Clay.Butter, contentColor = Clay.ButterInk,
                     modifier = Modifier.weight(1.6f))
                 ClayButton("⏰ $time", onClick = { pickTime = true }, minHeight = 56.dp,
@@ -141,7 +143,7 @@ fun AppointmentEditScreen(vm: FamilyViewModel, apptId: String, onDone: () -> Uni
         }
 
         ClayButton(
-            "儲存", emoji = "💾", enabled = title.isNotBlank(), modifier = Modifier.fillMaxWidth(),
+            "儲存", icon = AppIcons.Save, enabled = title.isNotBlank(), modifier = Modifier.fillMaxWidth(),
             onClick = {
                 vm.saveAppointment(
                     (original ?: Appointment()).copy(

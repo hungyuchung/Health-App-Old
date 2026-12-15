@@ -17,6 +17,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -36,6 +37,7 @@ import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.lerp
 import androidx.compose.ui.graphics.nativeCanvas
 import androidx.compose.ui.graphics.toArgb
+import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
@@ -128,6 +130,7 @@ fun ClayButton(
     enabled: Boolean = true,
     minHeight: Dp = 72.dp,
     textStyle: TextStyle = MaterialTheme.typography.titleLarge,
+    icon: ImageVector? = null,
 ) {
     val interaction = remember { MutableInteractionSource() }
     val pressed by interaction.collectIsPressedAsState()
@@ -145,7 +148,10 @@ fun ClayButton(
         contentAlignment = Alignment.Center,
     ) {
         Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.Center) {
-            if (emoji != null) {
+            if (icon != null) {
+                Icon(icon, contentDescription = null, tint = fg, modifier = Modifier.size(if (minHeight >= 72.dp) 32.dp else 26.dp))
+                Spacer(Modifier.width(10.dp))
+            } else if (emoji != null) {
                 Text(emoji, style = textStyle)
                 Spacer(Modifier.width(10.dp))
             }
@@ -157,11 +163,12 @@ fun ClayButton(
 /** 圓形黏土按鈕（例如喇叭朗讀） */
 @Composable
 fun ClayRoundButton(
-    emoji: String,
+    icon: ImageVector,
     contentDescription: String,
     onClick: () -> Unit,
     modifier: Modifier = Modifier,
     color: Color = Clay.Butter,
+    tint: Color = Clay.ButterInk,
     size: Dp = 68.dp,
 ) {
     val interaction = remember { MutableInteractionSource() }
@@ -176,7 +183,7 @@ fun ClayRoundButton(
             .clickable(interaction, indication = null, role = Role.Button, onClickLabel = contentDescription, onClick = onClick),
         contentAlignment = Alignment.Center,
     ) {
-        Text(emoji, style = MaterialTheme.typography.headlineMedium)
+        Icon(icon, contentDescription = contentDescription, tint = tint, modifier = Modifier.size(size * 0.5f))
     }
 }
 

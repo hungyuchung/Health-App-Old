@@ -49,7 +49,18 @@ data class ElderProfile(
     val fontScale: Float = 1.0f,
     val showAppointments: Boolean = true,
     val showHealth: Boolean = true,
+    val showHelpLines: Boolean = true,
+    // 🌸 花朵獎勵：按時吃藥得到花，用來做早安圖、解鎖背景
+    val flowers: Int = 0,
+    val unlockedBgs: List<String> = emptyList(),
+    val lastFreeCardDate: String = "",
+    val cardsMade: Int = 0,
 ) {
+    /** 今天還能免費做一張早安圖嗎？ */
+    fun hasFreeCard(today: LocalDate = LocalDate.now()): Boolean = lastFreeCardDate != today.toString()
+
+    fun isUnlocked(bg: CardBackground): Boolean = bg.price == 0 || bg.key in unlockedBgs
+
     /** 連續天數：若中間斷了一天以上就歸零 */
     fun effectiveStreak(today: LocalDate = LocalDate.now()): Int =
         if (lastFullDay == today.toString() || lastFullDay == today.minusDays(1).toString()) streakDays else 0
@@ -104,3 +115,53 @@ data class Appointment(
         const val TYPE_REFILL = "REFILL_MEDICINE"
     }
 }
+
+/** 花朵獎勵規則（集中在這裡，方便在報告中說明） */
+object FlowerRules {
+    const val ON_TIME = 1          // 每次按時打卡（藥時前後 30 分鐘內）
+    const val FULL_DAY = 2         // 一天的藥全部吃完
+    const val STREAK_7 = 5         // 每連續 7 天
+    const val EXTRA_CARD = 2       // 同一天第二張以後的早安圖
+    const val ON_TIME_WINDOW_MIN = 30L
+}
+
+/** 早安圖背景（全部用程式畫出來，不需要圖片素材；price=0 表示免費） */
+enum class CardBackground(val key: String, val label: String, val price: Int) {
+    SUNRISE("sunrise", "日出", 0),
+    SKY("sky", "藍天", 0),
+    BLOSSOM("blossom", "小花", 0),
+    LOTUS("lotus", "荷花池", 5),
+    NIGHT("night", "星空", 5),
+    FESTIVE("festive", "喜氣", 8),
+    PHOTO("photo", "我的照片", 0);
+
+    companion object {
+        fun of(key: String): CardBackground = entries.firstOrNull { it.key == key } ?: SUNRISE
+        val drawn get() = entries.filter { it != PHOTO }
+    }
+}
+
+object CardTexts {
+    val greetings = listOf(
+        "早安！平安喜樂",
+        "早安 今天也要開心",
+        "午安 記得多喝水",
+        "晚安 祝你好夢",
+        "身體健康 萬事如意",
+        "天天開心 笑口常開",
+        "謝謝你的關心",
+        "我很好 不用擔心",
+    )
+    val stickers = listOf("", "🌸", "🌞", "🍵", "❤️", "🌻", "🌈", "👍")
+}
+
+/** 一張早安圖（elders/{elderId}/cards）。只存參數，家人手機會重新畫出同一張圖 */
+data class MorningCard(
+    val id: String = "",
+    val background: String = CardBackground.SUNRISE.key,
+    val greeting: String = CardTexts.greetings.first(),
+    val sticker: String = "🌸",
+    val date: String = "",
+    val createdAt: Long = 0L,
+    val liked: Boolean = false,
+)

@@ -1,5 +1,17 @@
 package com.example.healthapp.ui
 
+import com.example.healthapp.data.CardBackground
+import com.example.healthapp.data.CardTexts
+import com.example.healthapp.data.MorningCard
+import com.example.healthapp.ui.cards.ElderCardsContent
+import com.example.healthapp.ui.cards.MorningCardArt
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.unit.dp
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
@@ -35,7 +47,9 @@ object SampleData {
         Medication("m2", "維他命 B", "1 顆", "", listOf("08:00"), createdAt = 2),
         Medication("m3", "降血糖藥", "半顆", "飯前 30 分鐘", listOf("12:00"), createdAt = 3),
     )
-    val profile = ElderProfile(name = "媽媽", streakDays = 5, lastFullDay = now.toLocalDate().minusDays(1).toString())
+    val profile = ElderProfile(name = "媽媽", streakDays = 5, lastFullDay = now.toLocalDate().minusDays(1).toString(),
+        flowers = 12, cardsMade = 6)
+    val card = MorningCard("k1", CardBackground.SUNRISE.key, "早安！平安喜樂", "🌸", now.toLocalDate().toString())
     val appointments = listOf(
         Appointment("a1", Appointment.TYPE_HOSPITAL, "台大醫院 心臟內科", "林醫師", "第一門診大樓 3 樓 21 診",
             now.toLocalDate().plusDays(1).toString(), "09:30", "健保卡、上次的檢查報告"),
@@ -59,7 +73,7 @@ object SampleData {
         return FamilyUi(
             loaded = true, profile = profile, meds = meds,
             slots = buildSlots(meds, logs, at.toLocalTime()),
-            members = listOf(Member("u1", "小明")), now = at, appointments = appointments,
+            members = listOf(Member("u1", "小明")), now = at, appointments = appointments, latestCard = card,
         )
     }
 }
@@ -106,8 +120,36 @@ fun PreviewElderDone() = Frame {
 
 @Preview(name = "家人首頁", widthDp = 400, heightDp = 1500)
 @Composable
-fun PreviewFamilyHome() = Frame { FamilyHomeContent(SampleData.familyUi(), { _, _ -> }, {}, {}, { _, _, _ -> }, {}) }
+fun PreviewFamilyHome() = Frame { FamilyHomeContent(SampleData.familyUi(), { _, _ -> }, {}, {}, {}, {}) }
 
 @Preview(name = "藥品清單", widthDp = 400, heightDp = 1000)
 @Composable
 fun PreviewMedList() = Frame { MedicationListContent(SampleData.familyUi(), {}) }
+
+@Preview(name = "長輩-早安圖分頁", widthDp = 400, heightDp = 2300)
+@Composable
+fun PreviewElderCards() = Frame {
+    val ui = SampleData.elderUi()
+    ElderAppContent(ui, {}, initialTab = ElderTab.CARDS, cardsTab = {
+        ElderCardsContent(ui.profile, ui.now.toLocalDate(), null, null, {}, {}, {}, { _, _ -> })
+    }) { }
+}
+
+@Preview(name = "早安圖背景一覽", widthDp = 400, heightDp = 620)
+@Composable
+fun PreviewCardGallery() = Frame {
+    val g = CardTexts.greetings
+    Column(Modifier.padding(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+        CardBackground.drawn.chunked(3).forEachIndexed { r, row ->
+            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                row.forEachIndexed { i, bg ->
+                    val k = r * 3 + i
+                    MorningCardArt(
+                        MorningCard(background = bg.key, greeting = g[k % g.size], sticker = CardTexts.stickers[(k % 7) + 1]),
+                        Modifier.weight(1f).clip(RoundedCornerShape(12.dp)), dateText = "12月15日 星期二",
+                    )
+                }
+            }
+        }
+    }
+}

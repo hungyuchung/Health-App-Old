@@ -1,5 +1,8 @@
 package com.example.healthapp.ui.onboarding
 
+import com.example.healthapp.ui.components.AppIcons
+import com.example.healthapp.ui.components.ClayIcon
+import com.example.healthapp.ui.components.IconText
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -31,6 +34,10 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.scale
+import androidx.compose.ui.res.painterResource
+import com.example.healthapp.R
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.style.TextAlign
@@ -47,11 +54,25 @@ import com.example.healthapp.ui.components.rememberSpeaker
 import com.example.healthapp.ui.theme.Clay
 import kotlinx.coroutines.launch
 
+/** App 圖示（與桌面圖示相同的太陽＋山丘） */
+@Composable
+fun AppLogo(modifier: Modifier = Modifier) {
+    Box(modifier.clay(Clay.Butter, cornerRadius = 40.dp, elevation = 10.dp).clip(RoundedCornerShape(40.dp))) {
+        androidx.compose.foundation.Image(
+            painterResource(R.drawable.ic_launcher_background), null, Modifier.fillMaxSize(),
+            contentScale = androidx.compose.ui.layout.ContentScale.Crop,
+        )
+        androidx.compose.foundation.Image(
+            painterResource(R.drawable.ic_launcher_foreground), null, Modifier.fillMaxSize().scale(1.35f),
+        )
+    }
+}
+
 @Composable
 fun LoadingScreen() {
     Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
         Column(horizontalAlignment = Alignment.CenterHorizontally) {
-            Text("🌱", style = MaterialTheme.typography.displayLarge)
+            AppLogo(Modifier.size(110.dp))
             Spacer(Modifier.height(16.dp))
             CircularProgressIndicator(color = Clay.Green)
         }
@@ -66,12 +87,12 @@ fun ErrorScreen(message: String, onRetry: () -> Unit) {
         horizontalAlignment = Alignment.CenterHorizontally,
     ) {
         ClayCard(color = Clay.CoralSoft, modifier = Modifier.fillMaxWidth()) {
-            Text("😥 出了點問題", style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.Bold, color = Clay.CoralInk)
+            IconText(AppIcons.Sad, "出了點問題", MaterialTheme.typography.headlineSmall, Clay.CoralInk)
             Spacer(Modifier.height(12.dp))
             Text(message, style = MaterialTheme.typography.bodyLarge, color = Clay.Ink)
         }
         Spacer(Modifier.height(28.dp))
-        ClayButton("再試一次", onClick = onRetry, emoji = "🔄", modifier = Modifier.fillMaxWidth())
+        ClayButton("再試一次", onClick = onRetry, icon = AppIcons.Refresh, modifier = Modifier.fillMaxWidth())
     }
 }
 
@@ -82,24 +103,26 @@ fun WelcomeScreen(onElder: () -> Unit, onFamily: () -> Unit) {
         horizontalAlignment = Alignment.CenterHorizontally,
     ) {
         Spacer(Modifier.height(24.dp))
-        Text("🌿", style = MaterialTheme.typography.displayLarge)
-        Text("長者健康守護", style = MaterialTheme.typography.displaySmall, fontWeight = FontWeight.Bold, color = Clay.GreenInk)
+        AppLogo(Modifier.size(132.dp))
         Spacer(Modifier.height(8.dp))
-        Text("按時吃藥，家人放心", style = MaterialTheme.typography.titleMedium, color = Clay.InkSoft)
+        Text("早安康", style = MaterialTheme.typography.displayMedium, fontWeight = FontWeight.Bold, color = Clay.GreenInk)
+        Text("Morning Care", style = MaterialTheme.typography.titleMedium, color = Clay.SunInk)
+        Spacer(Modifier.height(8.dp))
+        Text("每天的平安，從一聲早安開始", style = MaterialTheme.typography.titleMedium, color = Clay.InkSoft)
         Spacer(Modifier.height(36.dp))
         Text("這支手機是誰在用呢？", style = MaterialTheme.typography.titleLarge, color = Clay.Ink)
         Spacer(Modifier.height(20.dp))
-        RoleCard("👵", "我是長輩", "這支手機會提醒我吃藥", Clay.Peach, onElder)
+        RoleCard(AppIcons.Elder, Clay.CoralInk, "我是長輩", "這支手機會提醒我吃藥", Clay.Peach, onElder)
         Spacer(Modifier.height(24.dp))
-        RoleCard("👨‍👩‍👧", "我是家人", "幫長輩設定藥品、關心狀況", Clay.Sky, onFamily)
+        RoleCard(AppIcons.Family, Clay.SkyInk, "我是家人", "幫長輩設定藥品、關心狀況", Clay.Sky, onFamily)
     }
 }
 
 @Composable
-private fun RoleCard(emoji: String, title: String, subtitle: String, color: androidx.compose.ui.graphics.Color, onClick: () -> Unit) {
+private fun RoleCard(icon: androidx.compose.ui.graphics.vector.ImageVector, tint: androidx.compose.ui.graphics.Color, title: String, subtitle: String, color: androidx.compose.ui.graphics.Color, onClick: () -> Unit) {
     ClayCard(color = color, onClick = onClick, modifier = Modifier.fillMaxWidth(), contentPadding = androidx.compose.foundation.layout.PaddingValues(24.dp)) {
         Row(verticalAlignment = Alignment.CenterVertically) {
-            Text(emoji, style = MaterialTheme.typography.displayMedium)
+            ClayIcon(icon, tint, Clay.Surface, size = 72.dp)
             Spacer(Modifier.width(18.dp))
             Column {
                 Text(title, style = MaterialTheme.typography.headlineMedium, fontWeight = FontWeight.Bold, color = Clay.Ink)
@@ -144,7 +167,7 @@ fun ElderPairingScreen(elderId: String, onDone: () -> Unit) {
             Spacer(Modifier.height(12.dp))
             Text("家人可以幫您設定藥品，時間到了手機會提醒您", style = MaterialTheme.typography.bodyLarge, color = Clay.InkSoft, textAlign = TextAlign.Center)
             Spacer(Modifier.height(32.dp))
-            ClayButton("開始使用", onClick = onDone, emoji = "👉", modifier = Modifier.fillMaxWidth())
+            ClayButton("開始使用", onClick = onDone, icon = AppIcons.Next, modifier = Modifier.fillMaxWidth())
             Spacer(Modifier.height(40.dp))
             Text("還有其他家人要加入？請他輸入下面的號碼", style = MaterialTheme.typography.bodyMedium, color = Clay.InkSoft, textAlign = TextAlign.Center)
             Spacer(Modifier.height(12.dp))
@@ -168,7 +191,7 @@ fun ElderPairingScreen(elderId: String, onDone: () -> Unit) {
                 }
                 Spacer(Modifier.height(20.dp))
                 Row(verticalAlignment = Alignment.CenterVertically) {
-                    ClayRoundButton("🔊", "唸出號碼", onClick = {
+                    ClayRoundButton(AppIcons.Speaker, "唸出號碼", onClick = {
                         speaker.speak("配對號碼是，" + code!!.toList().joinToString("，"))
                     })
                     Spacer(Modifier.width(16.dp))
@@ -233,7 +256,7 @@ fun FamilyPairingScreen(onJoined: (elderId: String, myName: String) -> Unit, onB
         Spacer(Modifier.height(28.dp))
         ClayButton(
             text = if (busy) "連結中…" else "連結",
-            emoji = "🔗",
+            icon = AppIcons.Link,
             enabled = !busy && code.length == 6 && myName.isNotBlank(),
             modifier = Modifier.fillMaxWidth(),
             onClick = {

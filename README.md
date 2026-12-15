@@ -1,6 +1,8 @@
-# 長者健康守護 HealthApp
+# 早安康 Morning Care
 
-給長輩用的吃藥提醒 App，搭配家人端遠端關心。
+> 每天的平安，從一聲早安開始。
+
+給長輩用的吃藥提醒 App，搭配家人端遠端關心；按時吃藥可以得到「花」，用來做**早安圖**傳給家人。
 Android（Kotlin + Jetpack Compose）＋ Firebase（匿名登入、Cloud Firestore）。
 
 | 長輩：吃藥 | 長輩：看醫生 | 長輩：健康知識 |
@@ -10,6 +12,10 @@ Android（Kotlin + Jetpack Compose）＋ Firebase（匿名登入、Cloud Firesto
 | 歡迎頁 | 家人：今天 | 家人：新增藥品（拍藥袋＋AI） |
 |---|---|---|
 | ![](docs/screenshots/1_welcome.png) | ![](docs/screenshots/4_family.png) | ![](docs/screenshots/9_med_edit.png) |
+
+| 長輩：早安圖 | 早安圖背景 |
+|---|---|
+| ![](docs/screenshots/10_elder_cards.png) | ![](docs/screenshots/11_card_gallery.png) |
 
 ## 功能
 
@@ -33,6 +39,16 @@ Android（Kotlin + Jetpack Compose）＋ Firebase（匿名登入、Cloud Firesto
 - 📖 健康知識：用藥安全、量血壓、防跌倒、飲食、記憶力、疫苗；附官方網站連結
 - 📞 常用電話：119、1966 長照專線、1925 安心專線，按一下開啟撥號畫面
 
+**亮點：早安圖＋花朵獎勵**
+- 🌸 得到花：按時吃藥（前後 30 分鐘內）+1、一天全部吃完 +2、每連續 7 天 +5；晚吃不給但**永遠不扣**
+- 長輩端「早安圖」分頁三步驟：選背景 → 選一句話（會唸出來）→ 加小圖 → 分享（可選 LINE）
+- 每天第一張免費，之後每張 2 朵花；「荷花池」「星空」「喜氣」背景用花解鎖；也可以用自己的照片
+- 背景全部用程式畫（不需要圖片素材），雲端只存參數，家人手機會重畫出同一張圖
+- 家人首頁看到最新早安圖，按讚會變成一則鼓勵，長輩手機會顯示並唸出來；家人也會收到「傳來一張早安圖」通知
+- 🌱 小樹（連續天數）保留
+
+**介面**：黏土風＋粉圓字體；功能圖示統一為圓角 Material 圖示放在彩色黏土底座上，emoji 只留在有表情的地方（鼓勵貼圖、小樹、早安圖）。
+
 ## 第一次設定（Firebase）
 
 1. 到 [Firebase Console](https://console.firebase.google.com/) 開啟（或沿用）專案，
@@ -44,14 +60,14 @@ Android（Kotlin + Jetpack Compose）＋ Firebase（匿名登入、Cloud Firesto
 5. **Firestore → 規則（Rules）**：把本倉庫的 [`firestore.rules`](firestore.rules) 全部貼上並發布。
 6. **（AI 功能）AI Logic → 開始使用 → 選「Gemini Developer API」**（免費方案即可）。
    沒有啟用的話，其他功能照常使用，只有「用 AI 幫我寫」會顯示提示；拍藥袋仍可用內建規則辨識。
-   若之後 Google 更換模型名稱，修改 `scan/AiHelper.kt` 裡的 `MODEL` 即可。
+   目前使用 `gemini-3.5-flash-lite`；若之後 Google 更換模型名稱，修改 `scan/AiHelper.kt` 裡的 `MODEL` 即可。
 
 ## 用 Android Studio 開啟
 
 1. `File → Open` 選這個資料夾，等 Gradle 同步完成。
 2. 把兩支手機都接上（或一支手機＋模擬器），分別安裝執行。
 3. 長輩手機建議設定：
-   - 設定 → 應用程式 → 長者健康守護 → 電池 → **不受限制**（避免鬧鐘被省電模式擋掉）
+   - 設定 → 應用程式 → 早安康 → 電池 → **不受限制**（避免鬧鐘被省電模式擋掉）
    - 文字轉語音：安裝 Google 語音服務並下載「中文（台灣）」語音
 
 ## 每次更新的流程（分支）
@@ -80,6 +96,8 @@ Android（Kotlin + Jetpack Compose）＋ Firebase（匿名登入、Cloud Firesto
 7. 家人手機：回診分頁 → 新增明天的回診 → 長輩手機「看醫生」分頁出現「明天」
 8. 家人手機：藥品 → 新增 → 拍藥袋 → 自動填入 → 用 AI 幫我寫 → 儲存
 9. 長輩手機：「我的藥」按一下 → 唸出白話說明
+10. 長輩手機：按時打卡後出現「得到 🌸 朵花」→ 早安圖分頁 → 做一張並分享
+11. 家人手機：首頁看到早安圖 → 按讚回應 → 長輩手機出現鼓勵
 
 ## 專案結構
 
@@ -95,6 +113,7 @@ app/src/main/java/com/example/healthapp/
    ├─ onboarding/  歡迎、配對畫面
    ├─ elder/       長輩首頁、分頁（看醫生、健康知識）
    ├─ family/      家人首頁、藥品管理、回診管理
+   ├─ cards/       早安圖：Canvas 繪圖、編輯器、分享、家人端顯示
    └─ Previews.kt  Android Studio 預覽（假資料）
 ```
 
@@ -103,12 +122,13 @@ app/src/main/java/com/example/healthapp/
 ```
 users/{uid}                        身分（ELDER / FAMILY）、連結的長輩
 pairing_codes/{6位數}               配對碼（30 分鐘有效）
-elders/{elderId}                   長輩名稱、連續天數、畫面設定（字體、分頁）
+elders/{elderId}                   長輩名稱、連續天數、花朵數、已解鎖背景、畫面設定
 elders/{elderId}/members/{uid}     已連結的家人
 elders/{elderId}/medications/{id}  藥品（名稱、劑量、叮嚀、每天時間、AI 白話說明）
 elders/{elderId}/logs/{日期_時間_藥}  服藥紀錄
 elders/{elderId}/cheers/{id}       家人的鼓勵
 elders/{elderId}/appointments/{id} 回診／領藥
+elders/{elderId}/cards/{id}        早安圖（背景、問候語、小圖、日期、是否被按讚）
 ```
 
 ### 設計決策

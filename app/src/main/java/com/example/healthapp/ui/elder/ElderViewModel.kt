@@ -4,7 +4,9 @@ import android.app.Application
 import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
 import com.example.healthapp.data.Appointment
+import com.example.healthapp.data.CardBackground
 import com.example.healthapp.data.Cheer
+import com.example.healthapp.data.MorningCard
 import com.example.healthapp.data.DoseSlot
 import com.example.healthapp.data.ElderProfile
 import com.example.healthapp.data.LocalStore
@@ -37,6 +39,7 @@ data class ElderUi(
     val meds: List<Medication> = emptyList(),
     val slots: List<DoseSlot> = emptyList(),
     val newCheer: Cheer? = null,
+    val earnedFlowers: Int = 0,
     val now: LocalDateTime = LocalDateTime.now(),
 )
 
@@ -58,6 +61,7 @@ class ElderViewModel(app: Application, private val elderId: String) : AndroidVie
         .flatMapLatest { Repo.logsFlow(elderId, it) }
 
     private val lastCheerSeen = MutableStateFlow(store.lastCheerSeen)
+    private val earned = MutableStateFlow(0)
 
     private val appointments = Repo.appointmentsFlow(elderId).stateIn(viewModelScope, SharingStarted.Eagerly, null)
     private val profile = Repo.profileFlow(elderId).stateIn(viewModelScope, SharingStarted.Eagerly, null)
@@ -67,7 +71,9 @@ class ElderViewModel(app: Application, private val elderId: String) : AndroidVie
     ) { profile, medList, logs, cheers, now ->
         Triple(profile, medList, Triple(logs, cheers, now))
     }.combine(lastCheerSeen) { a, seen -> a to seen }
-    .combine(appointments) { (first, seen), appts ->
+    .combine(appointments) { a, appts -> a to appts }
+    .combine(earned) { (pair, appts), earnedNow ->
+        val (first, seen) = pair
         val (profile, medList, rest) = first
         val (logs, cheers, now) = rest
         val list = medList.orEmpty()
@@ -80,6 +86,7 @@ class ElderViewModel(app: Application, private val elderId: String) : AndroidVie
             meds = list,
             slots = buildSlots(list, logs, now.toLocalTime()),
             newCheer = newest,
+            earnedFlowers = earnedNow,
             now = now,
         )
     }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), ElderUi())
@@ -99,7 +106,8 @@ class ElderViewModel(app: Application, private val elderId: String) : AndroidVie
         val app = getApplication<Application>()
         Notifications.cancelMed(app, slot.time)
         ReminderScheduler.cancelFollowUp(app, slot.time)
-        Repo.checkInSlot(
+        earned.value = 0
+        earned.value = Repo.checkInSlot(
             elderId = elderId,
             date = LocalDate.now().toString(),
             time = slot.time,
@@ -107,6 +115,10 @@ class ElderViewModel(app: Application, private val elderId: String) : AndroidVie
             expectedDoses = expectedDoseCount(ui.value.meds),
         )
     }
+
+    fun saveCard(card: MorningCard, cost: Int) = viewModelScope.launch { runCatching { Repo.saveCard(elderId, card, cost) } }
+
+    fun unlock(bg: CardBackground) = viewModelScope.launch { runCatching { Repo.unlockBackground(elderId, bg) } }
 
     fun setFontScale(scale: Float) = viewModelScope.launch { Repo.setElderDisplay(elderId, fontScale = scale) }
 
