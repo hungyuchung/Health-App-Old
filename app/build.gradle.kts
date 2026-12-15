@@ -16,6 +16,8 @@ android {
         targetSdk = 37
         versionCode = 1
         versionName = "1.0"
+        // 只打包實體手機用的 CPU 架構（去掉模擬器用的 x86），APK 小很多、安裝更快
+        ndk { abiFilters += listOf("arm64-v8a", "armeabi-v7a") }
     }
 
     buildTypes {
