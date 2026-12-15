@@ -67,9 +67,9 @@ fun ElderAppContent(
         if (ui.profile.showAppointments) add(ElderTab.APPOINTMENTS)
         if (ui.profile.showHealth) add(ElderTab.HEALTH)
     }
-    var selected by rememberSaveable { mutableStateOf(initialTab) }
+    var chosen by rememberSaveable { mutableStateOf(initialTab) }
     // 家人關掉某個分頁時，自動回到「吃藥」
-    val tab = if (selected in tabs) selected else ElderTab.MEDS
+    val tab = if (chosen in tabs) chosen else ElderTab.MEDS
     val context = LocalContext.current
 
     Column(Modifier.fillMaxSize()) {
@@ -96,7 +96,7 @@ fun ElderAppContent(
                         elevation = if (selected) 2.dp else 6.dp,
                         cornerRadius = 22.dp,
                         contentPadding = PaddingValues(vertical = 8.dp),
-                        onClick = { selected = t },
+                        onClick = { chosen = t },
                         modifier = Modifier.weight(1f),
                     ) {
                         Text(t.emoji, style = MaterialTheme.typography.headlineSmall, modifier = Modifier.align(Alignment.CenterHorizontally))
