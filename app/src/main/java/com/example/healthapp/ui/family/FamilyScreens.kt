@@ -506,11 +506,11 @@ fun MedicationEditScreen(vm: FamilyViewModel, medId: String, onDone: () -> Unit)
         }
 
         ClayCard(Modifier.fillMaxWidth()) {
-            ClayField("藥名", name, { name = it }, placeholder = "例如：降血壓藥")
+            ClayField("藥名", name, { name = it }, singleLine = false, placeholder = "例如：降血壓藥")
             Spacer(Modifier.height(12.dp))
             ClayField("每次吃多少", dosage, { dosage = it }, placeholder = "例如：1 顆")
             Spacer(Modifier.height(12.dp))
-            ClayField("叮嚀", note, { note = it }, placeholder = "例如：飯後吃、配溫開水")
+            ClayField("叮嚀", note, { note = it }, singleLine = false, placeholder = "例如：飯後吃、配溫開水")
         }
 
         ClayCard(Modifier.fillMaxWidth(), color = Clay.Lavender) {
