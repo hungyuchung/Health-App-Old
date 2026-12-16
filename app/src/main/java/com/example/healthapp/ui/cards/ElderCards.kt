@@ -45,6 +45,8 @@ import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.graphics.layer.GraphicsLayer
 import androidx.compose.ui.graphics.layer.drawLayer
 import androidx.compose.ui.graphics.rememberGraphicsLayer
+import androidx.compose.ui.layout.layout
+import androidx.compose.ui.unit.Constraints
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
@@ -124,6 +126,12 @@ fun ElderCardsContent(
     val cost = if (free) 0 else FlowerRules.EXTRA_CARD
     val canMake = free || profile.flowers >= cost
 
+    // 分享用的原尺寸圖（1080×1080）隱形地一直畫著：
+    // 不會因為往下捲到分享按鈕、預覽被清單回收而變成空白
+    if (layer != null) {
+        ShareRenderTarget(layer) { MorningCardArt(card, Modifier.fillMaxSize(), photo = photo, dateText = chineseDate(today)) }
+    }
+
     LazyColumn(
         Modifier.fillMaxSize(),
         contentPadding = PaddingValues(horizontal = 20.dp, vertical = 16.dp),
@@ -139,12 +147,7 @@ fun ElderCardsContent(
             }
         }
         item {
-            val art = Modifier.fillMaxWidth().clip(RoundedCornerShape(24.dp)).let { m ->
-                if (layer == null) m else m.drawWithContent {
-                    layer.record { this@drawWithContent.drawContent() }
-                    drawLayer(layer)
-                }
-            }
+            val art = Modifier.fillMaxWidth().clip(RoundedCornerShape(24.dp))
             Box(Modifier.fillMaxWidth().clay(Clay.Surface, cornerRadius = 28.dp, elevation = 6.dp).padding(8.dp)) {
                 MorningCardArt(card, art, photo = photo, dateText = chineseDate(today))
             }
@@ -251,6 +254,26 @@ fun ElderCardsContent(
             },
         )
     }
+}
+
+/** 分享圖的像素大小（LINE 等通訊軟體常見的正方形尺寸） */
+const val SHARE_SIZE_PX = 1080
+
+/** 把內容以固定像素大小「隱形地」畫出來，同時錄進 layer，之後可轉成圖片 */
+@Composable
+fun ShareRenderTarget(layer: GraphicsLayer, content: @Composable () -> Unit) {
+    Box(
+        Modifier
+            // 幾乎不佔版面（1px；大小 0 的元件系統會直接跳過不畫）
+            .layout { measurable, _ ->
+                val p = measurable.measure(Constraints.fixed(SHARE_SIZE_PX, SHARE_SIZE_PX))
+                layout(1, 1) { p.place(0, 0) }
+            }
+            // 只「錄」進 layer、不畫到螢幕上，所以看不見
+            .drawWithContent {
+                layer.record { this@drawWithContent.drawContent() }
+            },
+    ) { content() }
 }
 
 @Composable

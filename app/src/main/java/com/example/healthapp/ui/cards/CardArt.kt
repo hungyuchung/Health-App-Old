@@ -230,16 +230,37 @@ suspend fun shareCard(context: Context, image: ImageBitmap) {
     val uri = withContext(Dispatchers.IO) {
         val dir = File(context.cacheDir, "photos").apply { mkdirs() }
         dir.listFiles { f -> f.name.startsWith("card_") }?.forEach { it.delete() }
-        val file = File(dir, "card_${System.currentTimeMillis()}.png")
-        FileOutputStream(file).use { image.asAndroidBitmap().compress(Bitmap.CompressFormat.PNG, 100, it) }
+        val file = File(dir, "card_${System.currentTimeMillis()}.jpg")
+        FileOutputStream(file).use { toShareBitmap(image).compress(Bitmap.CompressFormat.JPEG, 95, it) }
         FileProvider.getUriForFile(context, "${context.packageName}.fileprovider", file)
     }
     val send = Intent(Intent.ACTION_SEND).apply {
-        type = "image/png"
+        type = "image/jpeg"
         putExtra(Intent.EXTRA_STREAM, uri)
+        // 有些 App（例如 LINE）要靠 ClipData 才拿得到讀取權限
+        clipData = android.content.ClipData.newRawUri("早安圖", uri)
         addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
     }
-    context.startActivity(Intent.createChooser(send, "分享早安圖").addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
+    val chooser = Intent.createChooser(send, "分享早安圖").apply {
+        addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_GRANT_READ_URI_PERMISSION)
+    }
+    context.startActivity(chooser)
+}
+
+/**
+ * 轉成一般的 ARGB 圖片並鋪白底：畫面擷取出來可能是「硬體圖片」或帶透明，
+ * 直接存檔在部分手機會變成空白，JPEG 也不支援透明。
+ */
+fun toShareBitmap(image: ImageBitmap): Bitmap {
+    val src = image.asAndroidBitmap().let {
+        if (it.config == Bitmap.Config.HARDWARE) it.copy(Bitmap.Config.ARGB_8888, false) else it
+    }
+    val out = Bitmap.createBitmap(src.width, src.height, Bitmap.Config.ARGB_8888)
+    android.graphics.Canvas(out).apply {
+        drawColor(android.graphics.Color.WHITE)
+        drawBitmap(src, 0f, 0f, null)
+    }
+    return out
 }
 
 /** 讀相簿照片（縮小到約 1200px，避免記憶體不夠） */
