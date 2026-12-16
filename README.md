@@ -13,9 +13,9 @@ Android（Kotlin + Jetpack Compose）＋ Firebase（匿名登入、Cloud Firesto
 |---|---|---|
 | ![](docs/screenshots/1_welcome.png) | ![](docs/screenshots/4_family.png) | ![](docs/screenshots/9_med_edit.png) |
 
-| 長輩：早安圖 | 早安圖背景 |
-|---|---|
-| ![](docs/screenshots/10_elder_cards.png) | ![](docs/screenshots/11_card_gallery.png) |
+| 長輩：早安圖 | 進階：調整文字 | 早安圖背景 | 文字樣式 |
+|---|---|---|---|
+| ![](docs/screenshots/10_elder_cards.png) | ![](docs/screenshots/13_card_advanced.png) | ![](docs/screenshots/11_card_gallery.png) | ![](docs/screenshots/12_card_styles.png) |
 
 ## 功能
 
@@ -43,6 +43,9 @@ Android（Kotlin + Jetpack Compose）＋ Firebase（匿名登入、Cloud Firesto
 - 🌸 得到花：按時吃藥（前後 30 分鐘內）+1、一天全部吃完 +2、每連續 7 天 +5；晚吃不給但**永遠不扣**
 - 長輩端「早安圖」分頁三步驟：選背景 → 選一句話（會唸出來）→ 加小圖 → 分享（可選 LINE）
 - 每天第一張免費，之後每張 2 朵花；「荷花池」「星空」「喜氣」背景用花解鎖；也可以用自己的照片
+- 可以「自己寫一句」（也能用鍵盤麥克風說的）；**進階模式**可調字體（粉圓／明體／黑體）、顏色（含彩虹、金色漸層）、大小、位置
+- 按「完成並分享」：自動**存到相簿「Pictures/早安康」**、傳給家人，再打開分享選單（LINE 等）
+- 「我做過的早安圖」：最近 30 張存在長輩手機裡，可以**免費再分享**
 - 背景全部用程式畫（不需要圖片素材），雲端只存參數，家人手機會重畫出同一張圖
 - 家人首頁看到最新早安圖，按讚會變成一則鼓勵，長輩手機會顯示並唸出來；家人也會收到「傳來一張早安圖」通知
 - 🌱 小樹（連續天數）保留
@@ -150,4 +153,6 @@ elders/{elderId}/cards/{id}        早安圖（背景、問候語、小圖、日
 
 ## 授權
 
-字體：[jf open 粉圓](https://github.com/justfont/open-huninn-font)（SIL Open Font License 1.1）
+字體（皆為 SIL Open Font License 1.1）：
+- [jf open 粉圓](https://github.com/justfont/open-huninn-font)：App 介面與早安圖
+- [Noto Serif TC（思源宋體）Black](https://fonts.google.com/noto/specimen/Noto+Serif+TC)：早安圖「明體」，只保留常用字以縮小 App；罕用字會自動改用系統字型

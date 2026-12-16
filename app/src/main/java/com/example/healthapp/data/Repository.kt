@@ -264,9 +264,11 @@ object Repo {
     /** 存一張早安圖；cost = 這張要用掉的花（今天第一張免費） */
     suspend fun saveCard(elderId: String, card: MorningCard, cost: Int) {
         val batch = db.batch()
-        batch.set(cards(elderId).document(), mapOf(
+        val doc = if (card.id.isBlank()) cards(elderId).document() else cards(elderId).document(card.id)
+        batch.set(doc, mapOf(
             "background" to card.background, "greeting" to card.greeting, "sticker" to card.sticker,
             "date" to card.date, "createdAt" to System.currentTimeMillis(), "liked" to false,
+            "font" to card.font, "color" to card.color, "size" to card.size, "position" to card.position,
         ))
         val update = mutableMapOf<String, Any>("cardsMade" to FieldValue.increment(1))
         if (cost > 0) update["flowers"] = FieldValue.increment(-cost.toLong()) else update["lastFreeCardDate"] = card.date
@@ -320,6 +322,10 @@ object Repo {
         date = d.getString("date").orEmpty(),
         createdAt = d.getLong("createdAt") ?: 0L,
         liked = d.getBoolean("liked") ?: false,
+        font = d.getString("font") ?: CardStyle.FONT_HUNINN,
+        color = d.getString("color") ?: "auto",
+        size = d.getString("size") ?: "M",
+        position = d.getString("position") ?: "top",
     )
 
     private fun toAppointment(d: DocumentSnapshot) = Appointment(

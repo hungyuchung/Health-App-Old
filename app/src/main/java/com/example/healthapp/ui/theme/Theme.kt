@@ -53,6 +53,9 @@ object Clay {
 
 val Huninn = FontFamily(Font(R.font.jf_openhuninn, FontWeight.Normal))
 
+/** 早安圖用的明體：思源宋體 Black（Noto Serif TC，SIL OFL），只保留常用字；罕用字會自動改用系統字型 */
+val SerifBlack = FontFamily(Font(R.font.noto_serif_tc_black, FontWeight.Black))
+
 private fun TextStyle.h(size: Int, weight: FontWeight = FontWeight.Normal) =
     copy(fontFamily = Huninn, fontSize = size.sp, lineHeight = (size * 1.35f).sp, fontWeight = weight)
 

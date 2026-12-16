@@ -444,7 +444,7 @@ fun MedicationEditScreen(vm: FamilyViewModel, medId: String, onDone: () -> Unit)
                     scanStatus = if (draft.name.isBlank() && draft.times.isEmpty()) {
                         "找不到藥名，請手動輸入（可展開下方看辨識到的文字）"
                     } else {
-                        "已自動填入${if (ai != null) "（AI 整理）" else ""}，請務必對照藥袋確認是否正確"
+                        "已自動填入${if (ai != null) "（AI 整理）" else "（內建規則辨識，這次沒有用到 AI）"}，請務必對照藥袋確認是否正確"
                     }
                 }
             } catch (e: Exception) {
@@ -533,7 +533,8 @@ fun MedicationEditScreen(vm: FamilyViewModel, medId: String, onDone: () -> Unit)
                     }
                 },
             )
-            aiError?.let { Text(it, style = MaterialTheme.typography.bodySmall, color = Clay.CoralInk) }
+            // 可以長按複製錯誤訊息，方便回報問題
+            aiError?.let { androidx.compose.foundation.text.selection.SelectionContainer { Text(it, style = MaterialTheme.typography.bodySmall, color = Clay.CoralInk) } }
             Spacer(Modifier.height(6.dp))
             Text("AI 內容僅供參考，請確認無誤後再儲存；用藥問題以醫師、藥師說明為準。", style = MaterialTheme.typography.bodySmall, color = Clay.InkSoft)
         }

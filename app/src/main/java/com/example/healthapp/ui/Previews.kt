@@ -2,6 +2,7 @@ package com.example.healthapp.ui
 
 import com.example.healthapp.data.CardBackground
 import com.example.healthapp.data.CardTexts
+import com.example.healthapp.data.CardStyle
 import com.example.healthapp.data.MorningCard
 import com.example.healthapp.ui.cards.ElderCardsContent
 import com.example.healthapp.ui.cards.MorningCardArt
@@ -149,6 +150,32 @@ fun PreviewCardGallery() = Frame {
                         Modifier.weight(1f).clip(RoundedCornerShape(12.dp)), dateText = "12月15日 星期二",
                     )
                 }
+            }
+        }
+    }
+}
+
+@Preview(name = "早安圖-進階模式", widthDp = 400, heightDp = 1500)
+@Composable
+fun PreviewCardAdvanced() = Frame {
+    ElderCardsContent(SampleData.profile, SampleData.now.toLocalDate(), null, null, {}, {}, {}, { _, _ -> }, initialAdvanced = true)
+}
+
+@Preview(name = "早安圖-文字樣式", widthDp = 400, heightDp = 620)
+@Composable
+fun PreviewCardStyles() = Frame {
+    val samples = listOf(
+        MorningCard(background = "sunrise", greeting = "早安！平安喜樂", sticker = "🌸", font = CardStyle.FONT_SERIF, color = "rainbow"),
+        MorningCard(background = "festive", greeting = "身體健康 萬事如意", sticker = "", font = CardStyle.FONT_SERIF, color = "goldgrad", size = "L", position = "middle"),
+        MorningCard(background = "sky", greeting = "早安 孫子們 阿嬤想你們", sticker = "❤️", font = CardStyle.FONT_SANS, color = "red", position = "bottom"),
+        MorningCard(background = "night", greeting = "晚安 祝你好夢", sticker = "🌙", font = CardStyle.FONT_HUNINN, color = "white", size = "S"),
+        MorningCard(background = "lotus", greeting = "謝謝你的關心", sticker = "🍵", font = CardStyle.FONT_SERIF, color = "purple", size = "L"),
+        MorningCard(background = "blossom", greeting = "天天開心 笑口常開", sticker = "🌻", font = CardStyle.FONT_SANS, color = "rainbow", size = "L", position = "middle"),
+    )
+    Column(Modifier.padding(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+        samples.chunked(3).forEach { row ->
+            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                row.forEach { MorningCardArt(it, Modifier.weight(1f).clip(RoundedCornerShape(12.dp)), dateText = "12月16日 星期三") }
             }
         }
     }

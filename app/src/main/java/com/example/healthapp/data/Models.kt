@@ -153,6 +153,23 @@ object CardTexts {
         "我很好 不用擔心",
     )
     val stickers = listOf("", "🌸", "🌞", "🍵", "❤️", "🌻", "🌈", "👍")
+    const val MAX_CUSTOM_LENGTH = 24
+}
+
+/** 進階模式：文字樣式（存成簡短代號，家人手機會畫出一樣的效果） */
+object CardStyle {
+    // 字體
+    const val FONT_HUNINN = "huninn"   // 粉圓（可愛）
+    const val FONT_SERIF = "serif"     // 明體（思源宋體 Black，最有長輩圖的味道）
+    const val FONT_SANS = "sans"       // 黑體（系統字型，粗）
+    val fonts = listOf(FONT_HUNINN to "粉圓", FONT_SERIF to "明體", FONT_SANS to "黑體")
+
+    // 顏色（auto = 依背景自動配色）
+    val colors = listOf("auto", "red", "gold", "rainbow", "white", "blue", "green", "purple", "goldgrad")
+
+    // 大小、位置
+    val sizes = listOf("S" to "小", "M" to "中", "L" to "大")
+    val positions = listOf("top" to "上面", "middle" to "中間", "bottom" to "下面")
 }
 
 /** 一張早安圖（elders/{elderId}/cards）。只存參數，家人手機會重新畫出同一張圖 */
@@ -164,4 +181,8 @@ data class MorningCard(
     val date: String = "",
     val createdAt: Long = 0L,
     val liked: Boolean = false,
+    val font: String = CardStyle.FONT_HUNINN,
+    val color: String = "auto",
+    val size: String = "M",
+    val position: String = "top",
 )

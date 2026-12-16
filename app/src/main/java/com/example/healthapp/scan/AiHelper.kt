@@ -15,6 +15,24 @@ class AiException(message: String) : Exception(message)
  * 需先在 Firebase Console 啟用「AI Logic」並選擇 Gemini Developer API（免費方案即可）。
  */
 object AiHelper {
+    /** 把錯誤翻成看得懂的說明，並附上原始訊息（方便回報） */
+    fun explain(e: Throwable): String {
+        val raw = "${e::class.simpleName}: ${e.message.orEmpty()} ${e.cause?.message.orEmpty()}".trim()
+        val m = raw.lowercase()
+        val hint = when {
+            "timeout" in m || "timed out" in m -> "AI 回應太慢（逾時），請再試一次"
+            "app check" in m || "appcheck" in m || "attestation" in m -> "Firebase 開啟了 App Check 強制驗證，請在 Console 的 App Check 先不要「強制執行」"
+            "quota" in m || "429" in m || "resource_exhausted" in m || "rate limit" in m -> "AI 免費額度暫時用完了，請過幾分鐘再試"
+            "api key" in m || "api_key" in m -> "Firebase 設定檔的 API 金鑰無法使用 Gemini，請確認 AI Logic 已啟用 Gemini Developer API"
+            "has not been used" in m || "service_disabled" in m || "disabled" in m || "permission_denied" in m || "403" in m ->
+                "Firebase 專案還沒啟用 AI Logic 需要的 API（請到 Console → AI Logic 重新按「開始使用」）"
+            "no longer available" in m || "not found" in m || "404" in m -> "AI 模型名稱已停用，需要更新 AiHelper.MODEL"
+            "unable to resolve host" in m || "network" in m || "connect" in m -> "連不上網路，請確認網路後再試"
+            else -> "AI 暫時無法使用"
+        }
+        return "$hint\n（錯誤訊息：$raw）"
+    }
+
     /** 若 Google 更新模型名稱導致錯誤，改這裡即可 */
     const val MODEL = "gemini-3.5-flash-lite"
 
@@ -45,7 +63,7 @@ object AiHelper {
             note = o.optString("note").trim(),
             times = DrugBagParser.timesFor(o.optInt("timesPerDay", 0), o.optBoolean("bedtime", false)),
         ).takeIf { it.name.isNotBlank() }
-    }.getOrNull()
+    }.onFailure { android.util.Log.w("AiHelper", "藥袋 AI 整理失敗：" + explain(it)) }.getOrNull()
 
     /** 產生給長輩看的白話說明（家人確認後才會存檔） */
     suspend fun plainSummary(med: Medication): String {
@@ -57,21 +75,12 @@ object AiHelper {
             藥名：${med.name}；每次：${med.dosage}；叮嚀：${med.note}
         """.trimIndent()
         return try {
-            withTimeout(20_000) { textModel.generateContent(prompt).text }?.trim()?.takeIf { it.isNotBlank() }
+            withTimeout(30_000) { textModel.generateContent(prompt).text }?.trim()?.takeIf { it.isNotBlank() }
                 ?: throw AiException("AI 沒有回應，請再試一次")
         } catch (e: AiException) {
             throw e
         } catch (e: Exception) {
-            val msg = e.message.orEmpty()
-            throw AiException(
-                when {
-                    msg.contains("not been used", true) || msg.contains("disabled", true) || msg.contains("PERMISSION_DENIED") ->
-                        "Firebase 尚未啟用 AI Logic，請依照 README 設定"
-                    msg.contains("not found", true) || msg.contains("404") || msg.contains("no longer available", true) ->
-                        "AI 模型已停用，請把 AiHelper.MODEL 改成錯誤訊息建議的新模型名稱\n（$msg）"
-                    else -> "AI 暫時無法使用，請確認網路後再試（$msg）"
-                }
-            )
+            throw AiException(explain(e))
         }
     }
 }

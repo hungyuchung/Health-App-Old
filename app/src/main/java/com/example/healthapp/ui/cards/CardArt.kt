@@ -28,6 +28,7 @@ import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.Shadow
 import androidx.compose.ui.graphics.asAndroidBitmap
+import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.drawscope.rotate
@@ -40,6 +41,11 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.core.content.FileProvider
 import com.example.healthapp.data.CardBackground
+import com.example.healthapp.data.CardStyle
+import com.example.healthapp.ui.theme.SerifBlack
+import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.ui.graphics.SolidColor
+import androidx.compose.ui.text.font.FontFamily
 import com.example.healthapp.data.MorningCard
 import com.example.healthapp.ui.theme.Huninn
 import kotlinx.coroutines.Dispatchers
@@ -84,11 +90,25 @@ fun MorningCardArt(card: MorningCard, modifier: Modifier = Modifier, photo: Imag
         }
 
         // 問候語：一個詞一行，粗體描邊字
-        val lines = card.greeting.replace("！", "！ ").split(" ").filter { it.isNotBlank() }
-        Column(Modifier.fillMaxWidth().padding(top = w * 0.07f), horizontalAlignment = Alignment.CenterHorizontally) {
+        val lines = card.greeting.replace("！", "！ ").split(" ", "\n").filter { it.isNotBlank() }
+        val paint = paintFor(card.color, ink)
+        val scale = when (card.size) { "S" -> 0.8f; "L" -> 1.22f; else -> 1f }
+        val family = when (card.font) {
+            CardStyle.FONT_SERIF -> SerifBlack
+            CardStyle.FONT_SANS -> FontFamily.SansSerif
+            else -> Huninn
+        }
+        val (align, pad) = when (card.position) {
+            "middle" -> Alignment.Center to PaddingValues(0.dp)
+            "bottom" -> Alignment.BottomCenter to PaddingValues(bottom = w * 0.17f)
+            else -> Alignment.TopCenter to PaddingValues(top = w * 0.07f)
+        }
+        Column(Modifier.fillMaxWidth().align(align).padding(pad).padding(horizontal = w * 0.04f), horizontalAlignment = Alignment.CenterHorizontally) {
             lines.forEachIndexed { i, line ->
-                val size = if (i == 0) 0.16f else 0.115f
-                OutlinedText(line, sp(size), ink.fill, ink.stroke, w * 0.018f)
+                // 第一行最大；字多時自動縮小（每個字約佔 1 個字寬，整行不超過圖片寬的 92%）
+                val base = (if (i == 0) 0.16f else 0.115f) * scale
+                val size = minOf(base, 0.92f / maxOf(line.length, 1))
+                OutlinedText(line, sp(size), paint, w * 0.018f, family)
             }
         }
         // 日期
@@ -101,7 +121,10 @@ fun MorningCardArt(card: MorningCard, modifier: Modifier = Modifier, photo: Imag
         )
         // 貼圖
         if (card.sticker.isNotBlank()) {
-            Text(card.sticker, fontSize = sp(0.17f), modifier = Modifier.align(Alignment.BottomEnd).padding(end = w * 0.05f, bottom = w * 0.06f))
+            // 文字放下面時，貼圖改到右上角，避免蓋到字
+            val corner = if (card.position == "bottom") Modifier.align(Alignment.TopEnd).padding(end = w * 0.05f, top = w * 0.05f)
+                else Modifier.align(Alignment.BottomEnd).padding(end = w * 0.05f, bottom = w * 0.06f)
+            Text(card.sticker, fontSize = sp(0.17f), modifier = corner)
         }
         Text(
             "早安康", style = TextStyle(fontFamily = Huninn, fontSize = sp(0.032f), color = Color(0x99FFFFFF)),
@@ -110,13 +133,49 @@ fun MorningCardArt(card: MorningCard, modifier: Modifier = Modifier, photo: Imag
     }
 }
 
+/** 字的填色（純色或漸層）＋描邊色 */
+private class TextPaint(val fill: Color? = null, val brush: Brush? = null, val stroke: Color)
+
+private val Rainbow = listOf(Color(0xFFE53935), Color(0xFFFF9800), Color(0xFFFDD835), Color(0xFF43A047), Color(0xFF1E88E5), Color(0xFF8E24AA))
+private val GoldGrad = listOf(Color(0xFFFFF59D), Color(0xFFFFC107), Color(0xFFB8860B), Color(0xFFFFD54F))
+
+/** 進階模式選色用的樣本（給編輯器畫小圓點） */
+fun swatchBrush(key: String): Brush = when (key) {
+    "rainbow" -> Brush.sweepGradient(Rainbow + Rainbow.first())
+    "goldgrad" -> Brush.linearGradient(GoldGrad)
+    "auto" -> Brush.linearGradient(listOf(Color(0xFFD62828), Color(0xFF1D4ED8)))
+    else -> SolidColor(solid(key) ?: Color.Black)
+}
+
+private fun solid(key: String): Color? = when (key) {
+    "red" -> Color(0xFFD62828)
+    "gold" -> Color(0xFFFFC928)
+    "white" -> Color.White
+    "blue" -> Color(0xFF1D4ED8)
+    "green" -> Color(0xFF2E9E44)
+    "purple" -> Color(0xFF8E24AA)
+    else -> null
+}
+
+private fun paintFor(key: String, ink: Ink): TextPaint {
+    val dark = Color(0xFF4A2300)
+    return when (key) {
+        "rainbow" -> TextPaint(brush = Brush.linearGradient(Rainbow), stroke = Color.White)
+        "goldgrad" -> TextPaint(brush = Brush.verticalGradient(GoldGrad), stroke = Color(0xFF8B0000))
+        "gold", "white" -> TextPaint(fill = solid(key), stroke = dark)
+        "auto" -> TextPaint(fill = ink.fill, stroke = ink.stroke)
+        else -> TextPaint(fill = solid(key) ?: ink.fill, stroke = Color.White)
+    }
+}
+
 @Composable
-private fun OutlinedText(text: String, size: androidx.compose.ui.unit.TextUnit, fill: Color, stroke: Color, strokeWidth: Dp) {
+private fun OutlinedText(text: String, size: androidx.compose.ui.unit.TextUnit, paint: TextPaint, strokeWidth: Dp, family: FontFamily) {
     val px = with(LocalDensity.current) { strokeWidth.toPx() }
-    val base = TextStyle(fontFamily = Huninn, fontSize = size, fontWeight = FontWeight.Bold, textAlign = TextAlign.Center, lineHeight = size * 1.15f)
+    val base = TextStyle(fontFamily = family, fontSize = size, fontWeight = FontWeight.Black, textAlign = TextAlign.Center, lineHeight = size * 1.15f)
     Box {
-        Text(text, style = base.copy(color = stroke, drawStyle = Stroke(width = px * 2, join = androidx.compose.ui.graphics.StrokeJoin.Round)))
-        Text(text, style = base.copy(color = fill, shadow = Shadow(Color(0x40000000), Offset(0f, px), px)))
+        Text(text, style = base.copy(color = paint.stroke, drawStyle = Stroke(width = px * 2, join = androidx.compose.ui.graphics.StrokeJoin.Round)))
+        val fillStyle = if (paint.brush != null) base.copy(brush = paint.brush) else base.copy(color = paint.fill ?: Color.Red)
+        Text(text, style = fillStyle.copy(shadow = Shadow(Color(0x40000000), Offset(0f, px), px)))
     }
 }
 
@@ -225,26 +284,69 @@ private fun DrawScope.sunRays(c: Offset, from: Float, to: Float, color: Color) {
 
 // ---------------- 分享 ----------------
 
-/** 存成圖片並打開分享選單（可以選 LINE 傳給親友） */
-suspend fun shareCard(context: Context, image: ImageBitmap) {
-    val uri = withContext(Dispatchers.IO) {
-        val dir = File(context.cacheDir, "photos").apply { mkdirs() }
-        dir.listFiles { f -> f.name.startsWith("card_") }?.forEach { it.delete() }
-        val file = File(dir, "card_${System.currentTimeMillis()}.jpg")
+/**
+ * 早安圖檔案：每張做好的圖都在長輩手機裡留一份（App 內「我做過的早安圖」用，最多 30 張），
+ * 並另存一份到相簿「Pictures/早安康」。
+ */
+object CardFiles {
+    private const val KEEP = 30
+
+    private fun dir(context: Context) = File(context.filesDir, "cards").apply { mkdirs() }
+
+    suspend fun save(context: Context, id: String, image: ImageBitmap): File = withContext(Dispatchers.IO) {
+        val file = File(dir(context), "$id.jpg")
         FileOutputStream(file).use { toShareBitmap(image).compress(Bitmap.CompressFormat.JPEG, 95, it) }
-        FileProvider.getUriForFile(context, "${context.packageName}.fileprovider", file)
+        list(context).drop(KEEP).forEach { it.delete() }
+        file
     }
-    val send = Intent(Intent.ACTION_SEND).apply {
-        type = "image/jpeg"
-        putExtra(Intent.EXTRA_STREAM, uri)
-        // 有些 App（例如 LINE）要靠 ClipData 才拿得到讀取權限
-        clipData = android.content.ClipData.newRawUri("早安圖", uri)
-        addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
+
+    fun list(context: Context): List<File> =
+        dir(context).listFiles { f -> f.name.endsWith(".jpg") }.orEmpty().sortedByDescending { it.lastModified() }
+
+    /** 存到相簿（Android 10 以上不需要權限）；成功回傳 true */
+    suspend fun saveToGallery(context: Context, file: File): Boolean = withContext(Dispatchers.IO) {
+        if (android.os.Build.VERSION.SDK_INT < 29) return@withContext false
+        runCatching {
+            val resolver = context.contentResolver
+            val values = android.content.ContentValues().apply {
+                put(android.provider.MediaStore.Images.Media.DISPLAY_NAME, "早安圖_${file.nameWithoutExtension}.jpg")
+                put(android.provider.MediaStore.Images.Media.MIME_TYPE, "image/jpeg")
+                put(android.provider.MediaStore.Images.Media.RELATIVE_PATH, "Pictures/早安康")
+                put(android.provider.MediaStore.Images.Media.IS_PENDING, 1)
+            }
+            val uri = resolver.insert(android.provider.MediaStore.Images.Media.EXTERNAL_CONTENT_URI, values) ?: return@runCatching false
+            resolver.openOutputStream(uri)?.use { out -> file.inputStream().use { it.copyTo(out) } }
+            values.clear()
+            values.put(android.provider.MediaStore.Images.Media.IS_PENDING, 0)
+            resolver.update(uri, values, null, null)
+            true
+        }.getOrDefault(false)
     }
-    val chooser = Intent.createChooser(send, "分享早安圖").apply {
-        addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_GRANT_READ_URI_PERMISSION)
+
+    /** 打開分享選單（可以選 LINE 傳給親友） */
+    fun share(context: Context, file: File) {
+        val uri = FileProvider.getUriForFile(context, "${context.packageName}.fileprovider", file)
+        val send = Intent(Intent.ACTION_SEND).apply {
+            type = "image/jpeg"
+            putExtra(Intent.EXTRA_STREAM, uri)
+            // 有些 App（例如 LINE）要靠 ClipData 才拿得到讀取權限
+            clipData = android.content.ClipData.newRawUri("早安圖", uri)
+            addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
+        }
+        val chooser = Intent.createChooser(send, "分享早安圖").apply {
+            addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_GRANT_READ_URI_PERMISSION)
+        }
+        context.startActivity(chooser)
     }
-    context.startActivity(chooser)
+
+    /** 縮圖（清單用） */
+    suspend fun thumbnail(file: File): ImageBitmap? = withContext(Dispatchers.IO) {
+        runCatching { BitmapFactory.decodeFile(file.path, BitmapFactory.Options().apply { inSampleSize = 4 })?.asImageBitmap() }.getOrNull()
+    }
+
+    suspend fun full(file: File): ImageBitmap? = withContext(Dispatchers.IO) {
+        runCatching { BitmapFactory.decodeFile(file.path)?.asImageBitmap() }.getOrNull()
+    }
 }
 
 /**

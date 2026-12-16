@@ -53,6 +53,10 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import com.example.healthapp.data.CardBackground
 import com.example.healthapp.data.CardTexts
+import com.example.healthapp.data.CardStyle
+import com.example.healthapp.ui.theme.Huninn
+import com.example.healthapp.ui.theme.SerifBlack
+import java.io.File
 import com.example.healthapp.data.ElderProfile
 import com.example.healthapp.data.FlowerRules
 import com.example.healthapp.data.MorningCard
@@ -81,6 +85,8 @@ fun ElderCardsScreen(
     val scope = rememberCoroutineScope()
     val layer = rememberGraphicsLayer()
     var photo by remember { mutableStateOf<ImageBitmap?>(null) }
+    var history by remember { mutableStateOf(CardFiles.list(context)) }
+    var result by remember { mutableStateOf<String?>(null) }
     val pick = rememberLauncherForActivityResult(ActivityResultContracts.PickVisualMedia()) { uri ->
         if (uri != null) scope.launch { photo = loadPhoto(context, uri)?.asImageBitmap() }
     }
@@ -92,11 +98,24 @@ fun ElderCardsScreen(
         onSpeak = onSpeak,
         onPickPhoto = { pick.launch(PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly)) },
         onUnlock = onUnlock,
+        history = history,
+        result = result,
+        onReshare = { file -> runCatching { CardFiles.share(context, file) } },
         onShare = { card, cost ->
             scope.launch {
-                val image = layer.toImageBitmap()
-                onSave(card, cost)
-                runCatching { shareCard(context, image) }
+                result = null
+                // 做好的圖：存一份在手機（可再分享）→ 存到相簿 → 存雲端給家人看（扣花）→ 打開分享選單
+                val id = "c" + System.currentTimeMillis()
+                val file = runCatching { CardFiles.save(context, id, layer.toImageBitmap()) }.getOrNull()
+                if (file == null) {
+                    result = "圖片做不出來，請再按一次（不會扣花）"
+                    return@launch
+                }
+                val inGallery = CardFiles.saveToGallery(context, file)
+                onSave(card.copy(id = id), cost)
+                history = CardFiles.list(context)
+                result = if (inGallery) "已經存到相簿「早安康」，也傳給家人看了！" else "已經傳給家人看了！"
+                runCatching { CardFiles.share(context, file) }
             }
         },
     )
@@ -113,15 +132,29 @@ fun ElderCardsContent(
     onPickPhoto: () -> Unit,
     onUnlock: (CardBackground) -> Unit,
     onShare: (MorningCard, Int) -> Unit,
+    history: List<File> = emptyList(),
+    result: String? = null,
+    onReshare: (File) -> Unit = {},
+    initialAdvanced: Boolean = false,
 ) {
     var bgKey by rememberSaveable { mutableStateOf(CardBackground.SUNRISE.key) }
     var greeting by rememberSaveable { mutableStateOf(CardTexts.greetings.first()) }
     var sticker by rememberSaveable { mutableStateOf("🌸") }
+    var font by rememberSaveable { mutableStateOf(CardStyle.FONT_HUNINN) }
+    var color by rememberSaveable { mutableStateOf("auto") }
+    var size by rememberSaveable { mutableStateOf("M") }
+    var position by rememberSaveable { mutableStateOf("top") }
+    var showAdvanced by rememberSaveable { mutableStateOf(initialAdvanced) }
+    var writing by remember { mutableStateOf(false) }
+    var viewing by remember { mutableStateOf<File?>(null) }
     var askUnlock by remember { mutableStateOf<CardBackground?>(null) }
     var shared by remember { mutableStateOf(false) }
-    androidx.compose.runtime.LaunchedEffect(bgKey, greeting, sticker) { shared = false }
+    androidx.compose.runtime.LaunchedEffect(bgKey, greeting, sticker, font, color, size, position) { shared = false }
 
-    val card = MorningCard(background = bgKey, greeting = greeting, sticker = sticker, date = today.toString())
+    val card = MorningCard(
+        background = bgKey, greeting = greeting, sticker = sticker, date = today.toString(),
+        font = font, color = color, size = size, position = position,
+    )
     val free = profile.hasFreeCard(today)
     val cost = if (free) 0 else FlowerRules.EXTRA_CARD
     val canMake = free || profile.flowers >= cost
@@ -177,6 +210,14 @@ fun ElderCardsContent(
         item { StepTitle("2", "選一句話") }
         item {
             Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                val custom = greeting !in CardTexts.greetings
+                ClayButton(
+                    if (custom) greeting else "自己寫一句…", icon = AppIcons.Edit, onClick = { writing = true },
+                    color = if (custom) Clay.Sun else Clay.Sky,
+                    contentColor = if (custom) Color.White else Clay.SkyInk,
+                    minHeight = 60.dp, textStyle = MaterialTheme.typography.titleLarge,
+                    modifier = Modifier.fillMaxWidth(),
+                )
                 CardTexts.greetings.forEach { g ->
                     val sel = g == greeting
                     ClayButton(
@@ -209,12 +250,23 @@ fun ElderCardsContent(
         }
 
         item {
+            AdvancedStyle(
+                expanded = showAdvanced, onToggle = { showAdvanced = !showAdvanced },
+                font = font, onFont = { font = it },
+                color = color, onColor = { color = it },
+                size = size, onSize = { size = it },
+                position = position, onPosition = { position = it },
+                onReset = { font = CardStyle.FONT_HUNINN; color = "auto"; size = "M"; position = "top" },
+            )
+        }
+
+        item {
             ClayCard(color = if (shared) Clay.GreenSoft else Clay.SunSoft, modifier = Modifier.fillMaxWidth()) {
                 Text(
                     when {
-                        shared -> "已經傳給家人看了！也可以再分享到 LINE"
-                        free -> "今天第 1 張免費"
-                        canMake -> "今天已經做過了，再做一張要用 ${cost} 朵花"
+                        shared -> result ?: "做好了！正在存到相簿…"
+                        free -> "今天第 1 張免費（會存到相簿，也會傳給家人）"
+                        canMake -> "今天已經做過了，再做一張新的要用 ${cost} 朵花\n（下面做過的圖可以免費再分享）"
                         else -> "花不夠了（要 ${cost} 朵）。按時吃藥就會得到花喔！"
                     },
                     style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold,
@@ -222,14 +274,51 @@ fun ElderCardsContent(
                 )
                 Spacer(Modifier.height(12.dp))
                 ClayButton(
-                    "做好了，分享出去", icon = AppIcons.Share, enabled = canMake,
+                    "完成並分享", icon = AppIcons.Share, enabled = canMake && !shared,
                     onClick = { shared = true; onShare(card, cost) },
                     color = Clay.Sun, contentColor = Color.White, minHeight = 80.dp,
                     textStyle = MaterialTheme.typography.headlineSmall, modifier = Modifier.fillMaxWidth(),
                 )
             }
         }
+        if (history.isNotEmpty()) {
+            item { StepTitle("✓", "我做過的早安圖") }
+            item { Text("按一下可以再看、再分享（不用花）", style = MaterialTheme.typography.titleMedium, color = Clay.InkSoft) }
+            item {
+                LazyRow(horizontalArrangement = Arrangement.spacedBy(12.dp), contentPadding = PaddingValues(vertical = 6.dp)) {
+                    items(history, key = { it.name }) { f -> HistoryThumb(f, onClick = { viewing = f }) }
+                }
+            }
+        }
         item { HowToEarn() }
+    }
+
+    if (writing) {
+        WriteGreetingDialog(
+            initial = if (greeting in CardTexts.greetings) "" else greeting,
+            onDone = { text -> if (text.isNotBlank()) { greeting = text; onSpeak(text) }; writing = false },
+            onDismiss = { writing = false },
+        )
+    }
+
+    viewing?.let { f ->
+        var big by remember(f) { mutableStateOf<ImageBitmap?>(null) }
+        androidx.compose.runtime.LaunchedEffect(f) { big = CardFiles.full(f) }
+        AlertDialog(
+            onDismissRequest = { viewing = null },
+            text = {
+                big?.let { androidx.compose.foundation.Image(it, contentDescription = "早安圖", modifier = Modifier.fillMaxWidth().clip(RoundedCornerShape(16.dp))) }
+                    ?: Text("讀取中…", style = MaterialTheme.typography.titleMedium)
+            },
+            confirmButton = {
+                TextButton(onClick = { onReshare(f); viewing = null }) {
+                    Text("再分享", style = MaterialTheme.typography.titleLarge, color = Clay.SunInk)
+                }
+            },
+            dismissButton = {
+                TextButton(onClick = { viewing = null }) { Text("關閉", style = MaterialTheme.typography.titleLarge) }
+            },
+        )
     }
 
     askUnlock?.let { bg ->
@@ -287,6 +376,125 @@ fun FlowerBadge(flowers: Int, modifier: Modifier = Modifier) {
         Text("$flowers", style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.Bold, color = Clay.CoralInk)
         Text(" 朵", style = MaterialTheme.typography.titleSmall, color = Clay.InkSoft)
     }
+}
+
+@Composable
+private fun HistoryThumb(file: File, onClick: () -> Unit) {
+    var img by remember(file) { mutableStateOf<ImageBitmap?>(null) }
+    androidx.compose.runtime.LaunchedEffect(file) { img = CardFiles.thumbnail(file) }
+    Box(
+        Modifier.size(120.dp).clay(Clay.Surface, cornerRadius = 18.dp, elevation = 4.dp).clip(RoundedCornerShape(18.dp)).clickable(onClick = onClick),
+        contentAlignment = Alignment.Center,
+    ) {
+        img?.let { androidx.compose.foundation.Image(it, contentDescription = "做過的早安圖", modifier = Modifier.fillMaxSize()) }
+    }
+}
+
+@Composable
+private fun WriteGreetingDialog(initial: String, onDone: (String) -> Unit, onDismiss: () -> Unit) {
+    var text by remember { mutableStateOf(initial) }
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        title = { Text("自己寫一句話", style = MaterialTheme.typography.headlineSmall) },
+        text = {
+            Column {
+                androidx.compose.material3.OutlinedTextField(
+                    value = text,
+                    onValueChange = { text = it.take(CardTexts.MAX_CUSTOM_LENGTH) },
+                    textStyle = MaterialTheme.typography.headlineSmall,
+                    placeholder = { Text("例如：早安 孫子們", style = MaterialTheme.typography.titleLarge) },
+                    modifier = Modifier.fillMaxWidth(),
+                )
+                Spacer(Modifier.height(8.dp))
+                Text("空一格就會換行。不想打字，可以按鍵盤上的麥克風用說的。", style = MaterialTheme.typography.bodyMedium, color = Clay.InkSoft)
+            }
+        },
+        confirmButton = {
+            TextButton(onClick = { onDone(text.trim()) }) { Text("好了", style = MaterialTheme.typography.titleLarge, color = Clay.SunInk) }
+        },
+        dismissButton = { TextButton(onClick = onDismiss) { Text("取消", style = MaterialTheme.typography.titleLarge) } },
+    )
+}
+
+/** 進階：字體、顏色、大小、位置（預設收起來，長輩不想調整就不用看） */
+@OptIn(ExperimentalLayoutApi::class)
+@Composable
+private fun AdvancedStyle(
+    expanded: Boolean, onToggle: () -> Unit,
+    font: String, onFont: (String) -> Unit,
+    color: String, onColor: (String) -> Unit,
+    size: String, onSize: (String) -> Unit,
+    position: String, onPosition: (String) -> Unit,
+    onReset: () -> Unit,
+) {
+    ClayCard(color = if (expanded) Clay.Lavender else Clay.Surface, onClick = onToggle, modifier = Modifier.fillMaxWidth()) {
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            IconText(AppIcons.Sparkle, "進階：調整文字", MaterialTheme.typography.titleLarge, Clay.LavenderInk, modifier = Modifier.weight(1f))
+            Text(if (expanded) "▲" else "▼", style = MaterialTheme.typography.titleLarge, color = Clay.InkSoft)
+        }
+        if (!expanded) {
+            Text("字體、顏色、大小、位置", style = MaterialTheme.typography.bodyMedium, color = Clay.InkSoft)
+            return@ClayCard
+        }
+        Spacer(Modifier.height(12.dp))
+        OptionLabel("字體")
+        Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+            CardStyle.fonts.forEach { (key, label) ->
+                val family = when (key) {
+                    CardStyle.FONT_SERIF -> SerifBlack
+                    CardStyle.FONT_SANS -> androidx.compose.ui.text.font.FontFamily.SansSerif
+                    else -> Huninn
+                }
+                OptionButton(label, key == font, { onFont(key) }, Modifier.weight(1f),
+                    MaterialTheme.typography.titleLarge.copy(fontFamily = family, fontWeight = FontWeight.Black))
+            }
+        }
+        Spacer(Modifier.height(14.dp))
+        OptionLabel("顏色")
+        FlowRow(horizontalArrangement = Arrangement.spacedBy(10.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+            CardStyle.colors.forEach { key ->
+                val sel = key == color
+                Box(
+                    Modifier.size(56.dp).clip(RoundedCornerShape(28.dp)).background(swatchBrush(key))
+                        .border(if (sel) 4.dp else 2.dp, if (sel) Clay.Ink else Color(0x33000000), RoundedCornerShape(28.dp))
+                        .clickable { onColor(key) },
+                    contentAlignment = Alignment.Center,
+                ) {
+                    if (key == "auto") Text("自動", style = MaterialTheme.typography.labelLarge, color = Color.White, fontWeight = FontWeight.Bold)
+                }
+            }
+        }
+        Spacer(Modifier.height(14.dp))
+        OptionLabel("大小")
+        Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+            CardStyle.sizes.forEach { (key, label) -> OptionButton(label, key == size, { onSize(key) }, Modifier.weight(1f)) }
+        }
+        Spacer(Modifier.height(14.dp))
+        OptionLabel("位置")
+        Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+            CardStyle.positions.forEach { (key, label) -> OptionButton(label, key == position, { onPosition(key) }, Modifier.weight(1f)) }
+        }
+        Spacer(Modifier.height(14.dp))
+        TextButton(onClick = onReset) { Text("恢復原本的樣子", style = MaterialTheme.typography.titleMedium, color = Clay.LavenderInk) }
+    }
+}
+
+@Composable
+private fun OptionLabel(text: String) {
+    Text(text, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold, color = Clay.Ink, modifier = Modifier.padding(bottom = 6.dp))
+}
+
+@Composable
+private fun OptionButton(
+    label: String, selected: Boolean, onClick: () -> Unit, modifier: Modifier = Modifier,
+    style: androidx.compose.ui.text.TextStyle = MaterialTheme.typography.titleMedium,
+) {
+    ClayButton(
+        label, onClick = onClick,
+        color = if (selected) Clay.LavenderInk else Clay.Surface,
+        contentColor = if (selected) Color.White else Clay.Ink,
+        minHeight = 52.dp, textStyle = style, modifier = modifier,
+    )
 }
 
 @Composable
