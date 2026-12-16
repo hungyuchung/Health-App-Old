@@ -7,5 +7,6 @@ class HealthApp : Application() {
     override fun onCreate() {
         super.onCreate()
         Notifications.createChannels(this)
+        AppCheckSetup.install(this)
     }
 }

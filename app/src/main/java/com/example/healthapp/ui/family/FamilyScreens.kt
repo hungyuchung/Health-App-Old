@@ -1,5 +1,7 @@
 package com.example.healthapp.ui.family
 
+import com.example.healthapp.ui.components.clay
+import com.example.healthapp.AppCheckSetup
 import com.example.healthapp.data.MorningCard
 import com.example.healthapp.ui.cards.LatestCardSection
 import com.example.healthapp.ui.components.AppIcons
@@ -303,7 +305,7 @@ private fun FamilySettingsDialog(
         containerColor = Clay.Surface,
         title = { Text("設定", style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.Bold) },
         text = {
-            Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+            Column(Modifier.verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(12.dp)) {
                 ClayField("長輩的稱呼", name, { name = it })
                 Text("長輩手機的畫面", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold, color = Clay.Ink)
                 Row(horizontalArrangement = Arrangement.spacedBy(10.dp), verticalAlignment = Alignment.CenterVertically) {
@@ -322,6 +324,7 @@ private fun FamilySettingsDialog(
                     ToggleRow("　└ 顯示「撥打電話」", profile.showHelpLines) { onSetElderDisplay(ElderDisplay(showHelpLines = it)) }
                 }
                 Text("已連結的家人：${members.joinToString("、").ifBlank { "—" }}", style = MaterialTheme.typography.bodyMedium, color = Clay.InkSoft)
+                AppCheckTokenRow()
                 if (!confirmReset) {
                     TextButton(onClick = { confirmReset = true }) {
                         Text("切換身分／重新配對", style = MaterialTheme.typography.bodyMedium, color = Clay.InkSoft)
@@ -654,4 +657,27 @@ internal fun TimePickerDialog(onDismiss: () -> Unit, onPicked: (String) -> Unit,
         },
         dismissButton = { TextButton(onClick = onDismiss) { Text("取消", style = MaterialTheme.typography.titleMedium) } },
     )
+}
+
+/** 測試版才會顯示：這支手機的 App Check 偵錯權杖（要貼到 Firebase Console 才能用 AI） */
+@Composable
+private fun AppCheckTokenRow() {
+    if (!AppCheckSetup.IS_DEBUG_BUILD) return
+    val context = LocalContext.current
+    val token = remember { AppCheckSetup.debugToken(context) }
+    val clipboard = androidx.compose.ui.platform.LocalClipboardManager.current
+    var copied by remember { mutableStateOf(false) }
+    Column(Modifier.fillMaxWidth().clay(Clay.Lavender, cornerRadius = 16.dp, elevation = 2.dp).padding(12.dp)) {
+        Text("AI 偵錯權杖（測試版）", style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.Bold, color = Clay.LavenderInk)
+        if (token == null) {
+            Text("還沒產生，請關掉 App 再打開一次", style = MaterialTheme.typography.bodySmall, color = Clay.InkSoft)
+        } else {
+            androidx.compose.foundation.text.selection.SelectionContainer {
+                Text(token, style = MaterialTheme.typography.bodySmall, color = Clay.Ink)
+            }
+            TextButton(onClick = { clipboard.setText(androidx.compose.ui.text.AnnotatedString(token)); copied = true }) {
+                Text(if (copied) "已複製" else "複製", style = MaterialTheme.typography.titleSmall, color = Clay.LavenderInk)
+            }
+        }
+    }
 }

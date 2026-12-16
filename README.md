@@ -63,6 +63,15 @@ Android（Kotlin + Jetpack Compose）＋ Firebase（匿名登入、Cloud Firesto
 5. **Firestore → 規則（Rules）**：把本倉庫的 [`firestore.rules`](firestore.rules) 全部貼上並發布。
 6. **（AI 功能）AI Logic → 開始使用 → 選「Gemini Developer API」**（免費方案即可）。
    沒有啟用的話，其他功能照常使用，只有「用 AI 幫我寫」會顯示提示；拍藥袋仍可用內建規則辨識。
+7. **（AI 功能）App Check 偵錯權杖**：AI Logic 會檢查 App Check，用 Android Studio 安裝的測試版要登記「偵錯權杖」：
+   1. 在**家人手機**開 App → 右上角設定 → 最下面「AI 偵錯權杖（測試版）」→ 複製
+      （也會印在 Logcat，搜尋 `DebugAppCheckProvider`）
+   2. Firebase Console → **App Check → 應用程式** → HealthApp 那一列右邊的 **⋮ → 管理偵錯權杖 → 新增偵錯權杖**，
+      名稱隨意（例如 Galaxy A71），值貼上權杖 → 儲存
+   3. 回到 App 再按一次「用 AI 幫我寫」
+   - 權杖是這支手機專屬的；**解除安裝再重裝會換一組**，要重新登記。權杖等同密碼，不要放進 GitHub 或簡報。
+   - 正式上架 Google Play 的版本改用 Play Integrity（程式已準備好，見 `app/src/release/`）。
+
    目前使用 `gemini-3.5-flash-lite`；若之後 Google 更換模型名稱，修改 `scan/AiHelper.kt` 裡的 `MODEL` 即可。
 
 ## 用 Android Studio 開啟

@@ -57,6 +57,10 @@ dependencies {
     implementation(libs.firebase.auth)
     implementation(libs.firebase.firestore)
     implementation(libs.firebase.ai)                     // Gemini（透過 Firebase AI Logic，App 內不放 API 金鑰）
+    // App Check：AI Logic 需要。測試版用「偵錯權杖」，正式版用 Play Integrity（見 src/debug 與 src/release）
+    implementation(libs.firebase.appcheck)
+    debugImplementation(libs.firebase.appcheck.debug)
+    releaseImplementation(libs.firebase.appcheck.playintegrity)
     implementation(libs.mlkit.text.recognition.chinese)  // 藥袋中文文字辨識（離線）
     implementation(libs.kotlinx.coroutines.play.services)
 

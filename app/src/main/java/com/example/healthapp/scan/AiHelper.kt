@@ -21,7 +21,7 @@ object AiHelper {
         val m = raw.lowercase()
         val hint = when {
             "timeout" in m || "timed out" in m -> "AI 回應太慢（逾時），請再試一次"
-            "app check" in m || "appcheck" in m || "attestation" in m -> "Firebase 開啟了 App Check 強制驗證，請在 Console 的 App Check 先不要「強制執行」"
+            "app check" in m || "appcheck" in m || "attestation" in m -> "App Check 驗證沒通過：請把「設定」裡的 AI 偵錯權杖貼到 Firebase Console → App Check → 管理偵錯權杖（README 有步驟）"
             "quota" in m || "429" in m || "resource_exhausted" in m || "rate limit" in m -> "AI 免費額度暫時用完了，請過幾分鐘再試"
             "api key" in m || "api_key" in m -> "Firebase 設定檔的 API 金鑰無法使用 Gemini，請確認 AI Logic 已啟用 Gemini Developer API"
             "has not been used" in m || "service_disabled" in m || "disabled" in m || "permission_denied" in m || "403" in m ->
