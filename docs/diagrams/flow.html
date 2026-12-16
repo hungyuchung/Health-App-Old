@@ -1,0 +1,40 @@
+<!DOCTYPE html><html><head><meta charset="utf-8"><style>
+@font-face{font-family:H;src:url(../../app/src/main/res/font/jf_openhuninn.ttf)}
+*{box-sizing:border-box}
+body{margin:0;font-family:H,sans-serif;background:#F7EFE4;color:#3B2F2A;width:1600px;height:860px;position:relative}
+h1{position:absolute;left:48px;top:24px;margin:0;font-size:40px;color:#2F6B45}
+h1 small{font-size:22px;color:#9A4E08;margin-left:14px}
+.lane{position:absolute;left:40px;width:1520px;height:200px;border-radius:28px;padding:14px 22px}
+.lane h3{margin:0;font-size:22px;writing-mode:vertical-rl;position:absolute;left:18px;top:30px;letter-spacing:4px}
+.s{position:absolute;width:310px;background:#fff;border-radius:20px;padding:12px 14px;box-shadow:0 6px 14px rgba(120,80,40,.15)}
+.s .n{display:inline-block;width:34px;height:34px;border-radius:17px;background:#F59A3C;color:#fff;text-align:center;line-height:34px;font-size:20px;margin-right:8px;vertical-align:middle}
+.s b{font-size:19px;vertical-align:middle}
+.s p{margin:6px 0 0;font-size:14.5px;color:#6B5C53;line-height:1.45}
+.warn .n{background:#E06A5A}
+.lbl{position:absolute;font-size:14px;color:#7A5A45}
+svg{position:absolute;left:0;top:0}
+.note{position:absolute;left:40px;right:40px;bottom:22px;font-size:16px;color:#5A463B;background:#FFFDF8;border-radius:16px;padding:10px 18px;box-shadow:0 2px 6px rgba(0,0,0,.08)}
+</style></head><body>
+<h1>核心流程<small>從新增藥品到家人安心</small></h1>
+<div class="lane" style="top:100px;background:#E4EEF8"><h3 style="color:#2F6FAE">家人手機</h3></div>
+<div class="lane" style="top:330px;background:#FFF1D2"><h3 style="color:#9A4E08">Firestore</h3></div>
+<div class="lane" style="top:560px;background:#FBE3DA"><h3 style="color:#C0503A">長輩手機</h3></div>
+
+<div class="s" style="left:90px;top:130px"><span class="n">1</span><b>新增藥品</b><p>手動輸入或拍藥袋（OCR＋AI），設定每天的時間</p></div>
+<div class="s" style="left:90px;top:360px"><span class="n">2</span><b>寫入 medications</b><p>即時推送給長輩手機（離線時先存手機、連線後上傳）</p></div>
+<div class="s" style="left:90px;top:590px"><span class="n">3</span><b>排定本機鬧鐘</b><p>AlarmManager 精準鬧鐘；開機後自動重設</p></div>
+<div class="s" style="left:460px;top:590px"><span class="n">4</span><b>時間到：響鈴＋大字</b><p>通知、語音唸出藥名；沒按的話 15 分鐘後再提醒</p></div>
+<div class="s" style="left:830px;top:590px"><span class="n">5</span><b>按「我吃好了」</b><p>App 內或通知上都能按；按時 +1 朵花、全天吃完 +2</p></div>
+<div class="s" style="left:830px;top:360px"><span class="n">6</span><b>寫入 logs、flowers</b><p>紀錄 ID 固定（日期_時間_藥），重複按不會重複記</p></div>
+<div class="s" style="left:1200px;top:130px"><span class="n">7</span><b>家人即時看到「已吃」</b><p>首頁進度條、連續天數；背景同步也會發通知</p></div>
+<div class="s warn" style="left:1200px;top:360px"><span class="n">!</span><b>超過 30 分鐘沒吃</b><p>家人手機背景檢查（WorkManager，每 15 分鐘）→ 通知「要不要打個電話？」</p></div>
+<div class="s" style="left:1200px;top:590px"><span class="n">★</span><b>做早安圖傳給家人</b><p>用花解鎖背景；家人按讚 → 變成鼓勵，長輩聽得到</p></div>
+
+<svg width="1600" height="860"><defs><marker id="a" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0,0L10,5L0,10z" fill="#9A7B63"/></marker></defs>
+<g stroke="#9A7B63" stroke-width="4" fill="none" marker-end="url(#a)">
+<path d="M245 230 L245 355"/><path d="M245 462 L245 585"/><path d="M402 650 L456 650"/><path d="M772 650 L826 650"/>
+<path d="M985 585 L985 470"/><path d="M1142 395 L1196 215"/><path d="M1142 425 L1196 425" stroke-dasharray="8 7"/>
+<path d="M1142 680 L1196 680"/>
+</g></svg>
+<div class="note">設計重點：鬧鐘在<b>長輩手機本機</b>排程（沒網路也準時）；資料靠 Firestore <b>即時同步＋離線快取</b>；家人通知用 <b>WorkManager 背景檢查</b>，不必架伺服器。</div>
+</body></html>

@@ -52,6 +52,13 @@ Android（Kotlin + Jetpack Compose）＋ Firebase（匿名登入、Cloud Firesto
 
 **介面**：黏土風＋粉圓字體；功能圖示統一為圓角 Material 圖示放在彩色黏土底座上，emoji 只留在有表情的地方（鼓勵貼圖、小樹、早安圖）。
 
+## 文件
+
+- [系統架構圖與技術說明](docs/architecture.md)
+- [作品集口試 Q&A 小抄](docs/interview-qa.md)
+- [AI 協作聲明（草稿）](docs/ai-disclosure.md)
+- [長輩試用與問卷](docs/usability-test.md)
+
 ## 第一次設定（Firebase）
 
 1. 到 [Firebase Console](https://console.firebase.google.com/) 開啟（或沿用）專案，

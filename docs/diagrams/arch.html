@@ -1,0 +1,63 @@
+<!DOCTYPE html><html><head><meta charset="utf-8"><style>
+@font-face{font-family:H;src:url(../../app/src/main/res/font/jf_openhuninn.ttf)}
+*{box-sizing:border-box}
+body{margin:0;font-family:H,sans-serif;background:#F7EFE4;color:#3B2F2A;width:1600px;height:860px;position:relative}
+h1{position:absolute;left:48px;top:24px;margin:0;font-size:40px;color:#2F6B45}
+h1 small{font-size:22px;color:#9A4E08;margin-left:14px}
+.col{position:absolute;top:110px;border-radius:32px;padding:22px 24px;box-shadow:0 10px 24px rgba(120,80,40,.18), inset 0 2px 0 rgba(255,255,255,.7)}
+.phone{width:430px;height:680px;background:linear-gradient(#FFF7EC,#FCE9D4)}
+.cloud{left:585px;width:430px;height:680px;background:linear-gradient(#FFF8E6,#FFEFC9)}
+.col h2{margin:0 0 4px;font-size:28px}
+.col .sub{font-size:16px;color:#7A6A60;margin-bottom:14px}
+.box{background:#fff;border-radius:18px;padding:12px 16px;margin-bottom:12px;box-shadow:0 4px 10px rgba(120,80,40,.12)}
+.box b{display:block;font-size:19px;margin-bottom:3px}
+.box span{font-size:15px;color:#6B5C53;line-height:1.45}
+.g{border-left:8px solid #4CA36A}.b{border-left:8px solid #4A8FD0}.o{border-left:8px solid #F59A3C}.p{border-left:8px solid #8A6AD0}.r{border-left:8px solid #E06A5A}
+.ext{position:absolute;right:30px;width:140px}
+.tag{display:inline-block;font-size:13px;padding:2px 8px;border-radius:10px;background:#EEF6EF;color:#2F6B45;margin:2px 2px 0 0}
+svg{position:absolute;left:0;top:0}
+.lbl{position:absolute;font-size:15px;background:#FFFDF8;border-radius:10px;padding:4px 10px;box-shadow:0 2px 6px rgba(0,0,0,.1);color:#5A463B}
+</style></head><body>
+<h1>早安康 Morning Care<small>系統架構</small></h1>
+
+<div class="col phone" style="left:48px">
+ <h2 style="color:#C0503A">👵 長輩手機</h2><div class="sub">Android App（Kotlin＋Jetpack Compose）</div>
+ <div class="box o"><b>吃藥提醒（本機）</b><span>AlarmManager 精準鬧鐘、15 分鐘再提醒、開機自動重設；通知上直接「我吃好了」。沒網路也會響</span></div>
+ <div class="box g"><b>大字畫面＋語音</b><span>黏土風、粉圓字體、TTS 朗讀；分頁：吃藥／早安圖／看醫生／健康</span></div>
+ <div class="box p"><b>早安圖編輯器＋花朵獎勵</b><span>Canvas 繪製背景、進階文字樣式；存相簿、分享 LINE（FileProvider）</span></div>
+ <div class="box b"><b>回診提醒、健康知識</b><span>前一天 19:00 與 2 小時前提醒；衛教內容內建、撥號</span></div>
+ <div class="box g"><b>背景同步 WorkManager</b><span>每 15 分鐘：同步藥品／回診並重設鬧鐘、通知新的鼓勵</span></div>
+</div>
+
+<div class="col cloud">
+ <h2 style="color:#9A4E08">☁️ Firebase（免架伺服器）</h2><div class="sub">Google 雲端服務</div>
+ <div class="box o"><b>Authentication（匿名登入）</b><span>長輩不需要帳號密碼；身分 = 匿名 uid</span></div>
+ <div class="box g"><b>Cloud Firestore</b><span>即時同步＋手機離線快取<br>
+  <span class="tag">elders/{id}</span><span class="tag">medications</span><span class="tag">logs</span><span class="tag">appointments</span><span class="tag">cheers</span><span class="tag">cards</span><span class="tag">members</span><span class="tag">pairing_codes</span></span></div>
+ <div class="box r"><b>Security Rules</b><span>只有長輩本人與「用配對碼加入」的家人能讀寫該長輩資料</span></div>
+ <div class="box p"><b>AI Logic → Gemini</b><span>gemini-3.5-flash-lite：整理藥袋文字、寫白話說明；認不出藥名就不寫。App 內不放 API 金鑰</span></div>
+ <div class="box b"><b>App Check</b><span>確認呼叫 AI 的是真的 App（測試版：偵錯權杖／正式版：Play Integrity）</span></div>
+</div>
+
+<div class="col phone" style="left:1122px">
+ <h2 style="color:#2F6FAE">👨‍👩‍👧 家人手機</h2><div class="sub">同一個 App，選「我是家人」</div>
+ <div class="box b"><b>今天的狀況</b><span>即時看到服藥進度、連續天數、花朵數；超過 30 分鐘沒吃會通知</span></div>
+ <div class="box g"><b>藥品管理</b><span>新增藥品與時間；遠端調整長輩畫面（字體、分頁、撥號）</span></div>
+ <div class="box o"><b>拍藥袋自動填入</b><span>ML Kit 中文文字辨識（離線）→ AI 整理欄位；失敗改用內建規則</span></div>
+ <div class="box p"><b>早安圖＋按讚</b><span>重畫長輩的早安圖；按讚＝送鼓勵，長輩會聽到</span></div>
+ <div class="box r"><b>回診／領藥行事曆</b><span>家人新增，長輩手機負責提醒</span></div>
+</div>
+
+<svg width="1600" height="860">
+ <defs><marker id="a" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0L10,5L0,10z" fill="#9A7B63"/></marker></defs>
+ <g stroke="#9A7B63" stroke-width="4" fill="none" marker-end="url(#a)" marker-start="url(#a)">
+  <path d="M480 420 L583 420"/><path d="M1120 420 L1017 420"/>
+  <path d="M480 700 L583 700"/><path d="M1120 700 L1017 700"/>
+ </g>
+</svg>
+<div class="lbl" style="left:470px;top:376px">即時同步</div>
+<div class="lbl" style="left:1040px;top:376px">即時同步</div>
+<div class="lbl" style="left:462px;top:656px">打卡紀錄</div>
+<div class="lbl" style="left:1032px;top:656px">AI／按讚</div>
+<div class="lbl" style="left:0;right:0;margin:auto;width:fit-content;top:808px;background:#2F6B45;color:#fff;font-size:17px">配對：長輩手機顯示 6 位數號碼（30 分鐘有效）→ 家人輸入 → 成為 members，從此共享同一位長輩的資料</div>
+</body></html>
