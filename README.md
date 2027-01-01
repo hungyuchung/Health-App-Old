@@ -61,7 +61,9 @@ Android（Kotlin + Jetpack Compose）＋ Firebase（匿名登入、Cloud Firesto
 
 ## 文件
 
-- **[期末報告簡報（PDF）](docs/slides/早安康_期末報告.pdf)**：可編輯原始檔 [`docs/slides/slides.html`](docs/slides/slides.html)
+- **[期末報告簡報（PDF）](docs/slides/早安康_期末報告.pdf)**
+  - **離線版 `docs/slides/早安康_期末報告_離線版.html`**：單一檔案（圖片、字型都內嵌），下載後直接用瀏覽器開啟就能播放、按 E 編輯、按「儲存」下載修改後的檔案、按 N 看講者備註
+  - 原始檔 `docs/slides/slides.html`（需搭配專案資料夾內的圖片）；改完後執行 `python docs/slides/build_offline.py` 重新產生離線版
 - **[報告講稿與 Demo 流程腳本](docs/demo-script.md)**：12 分鐘時間分配、上台前檢查清單、出狀況的備案
 - [系統架構圖與技術說明](docs/architecture.md)
 - [作品集口試 Q&A 小抄](docs/interview-qa.md)
