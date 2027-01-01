@@ -55,7 +55,14 @@ data class ElderProfile(
     val unlockedBgs: List<String> = emptyList(),
     val lastFreeCardDate: String = "",
     val cardsMade: Int = 0,
+    // 看廣告拿花的次數（每天重算）
+    val adRewardDate: String = "",
+    val adRewardCount: Int = 0,
 ) {
+    /** 今天還可以看幾次廣告拿花 */
+    fun adsLeft(today: LocalDate = LocalDate.now()): Int =
+        (FlowerRules.AD_DAILY_MAX - if (adRewardDate == today.toString()) adRewardCount else 0).coerceAtLeast(0)
+
     /** 今天還能免費做一張早安圖嗎？ */
     fun hasFreeCard(today: LocalDate = LocalDate.now()): Boolean = lastFreeCardDate != today.toString()
 
@@ -123,6 +130,9 @@ object FlowerRules {
     const val STREAK_7 = 5         // 每連續 7 天
     const val EXTRA_CARD = 2       // 同一天第二張以後的早安圖
     const val ON_TIME_WINDOW_MIN = 30L
+    // 看廣告拿花：刻意比吃藥少，避免「看廣告」取代「按時吃藥」的動機
+    const val AD_REWARD = 1        // 看完一段獎勵廣告
+    const val AD_DAILY_MAX = 2     // 每天最多 2 次
 }
 
 /** 早安圖背景（全部用程式畫出來，不需要圖片素材；price=0 表示免費） */

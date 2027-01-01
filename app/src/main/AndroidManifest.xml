@@ -30,6 +30,11 @@
         android:supportsRtl="true"
         android:theme="@style/Theme.HealthApp">
 
+        <!-- AdMob App ID（目前是 Google 官方「測試用」ID；正式上架前換成自己的） -->
+        <meta-data
+            android:name="com.google.android.gms.ads.APPLICATION_ID"
+            android:value="ca-app-pub-3940256099942544~3347511713" />
+
         <activity
             android:name=".MainActivity"
             android:exported="true"

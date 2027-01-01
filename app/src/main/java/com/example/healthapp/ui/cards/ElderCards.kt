@@ -51,6 +51,8 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
+import com.example.healthapp.ads.RewardedAds
+import com.example.healthapp.ads.findActivity
 import com.example.healthapp.data.CardBackground
 import com.example.healthapp.data.CardTexts
 import com.example.healthapp.data.CardStyle
@@ -80,8 +82,17 @@ fun ElderCardsScreen(
     onSpeak: (String) -> Unit,
     onSave: (MorningCard, Int) -> Unit,
     onUnlock: (CardBackground) -> Unit,
+    onAdReward: () -> Unit = {},
 ) {
     val context = LocalContext.current
+    var adPhase by remember { mutableStateOf<AdPhase>(AdPhase.Idle) }
+    // 載入太久（網路不穩）就放棄，不讓長輩一直等
+    androidx.compose.runtime.LaunchedEffect(adPhase) {
+        if (adPhase == AdPhase.Loading) {
+            kotlinx.coroutines.delay(15_000)
+            if (adPhase == AdPhase.Loading) adPhase = AdPhase.Result("廣告現在載不出來（可能是網路不穩），等一下再試試看。", false)
+        }
+    }
     val scope = rememberCoroutineScope()
     val layer = rememberGraphicsLayer()
     var photo by remember { mutableStateOf<ImageBitmap?>(null) }
@@ -101,6 +112,27 @@ fun ElderCardsScreen(
         history = history,
         result = result,
         onReshare = { file -> runCatching { CardFiles.share(context, file) } },
+        adPhase = adPhase,
+        onAdPhaseDone = { adPhase = AdPhase.Idle },
+        onWatchAd = {
+            adPhase = AdPhase.Loading
+            RewardedAds.load(
+                context,
+                onLoaded = { ad ->
+                    val activity = context.findActivity()
+                    if (adPhase != AdPhase.Loading || activity == null) return@load  // 已經按了取消
+                    adPhase = AdPhase.Idle
+                    RewardedAds.show(activity, ad) { rewarded ->
+                        if (rewarded) onAdReward()
+                        adPhase = if (rewarded) AdPhase.Result("謝謝您看完！得到 ${FlowerRules.AD_REWARD} 朵花，可以拿去做早安圖囉。", true)
+                        else AdPhase.Result("這次沒有看完，所以沒有花。\n沒關係，按時吃藥也會得到花！", false)
+                    }
+                },
+                onFailed = {
+                    if (adPhase == AdPhase.Loading) adPhase = AdPhase.Result("廣告現在載不出來（可能是網路不穩），等一下再試試看。", false)
+                },
+            )
+        },
         onShare = { card, cost ->
             scope.launch {
                 result = null
@@ -136,7 +168,11 @@ fun ElderCardsContent(
     result: String? = null,
     onReshare: (File) -> Unit = {},
     initialAdvanced: Boolean = false,
+    adPhase: AdPhase = AdPhase.Idle,
+    onWatchAd: () -> Unit = {},
+    onAdPhaseDone: () -> Unit = {},
 ) {
+    var askAd by remember { mutableStateOf(false) }
     var bgKey by rememberSaveable { mutableStateOf(CardBackground.SUNRISE.key) }
     var greeting by rememberSaveable { mutableStateOf(CardTexts.greetings.first()) }
     var sticker by rememberSaveable { mutableStateOf("🌸") }
@@ -267,7 +303,7 @@ fun ElderCardsContent(
                         shared -> result ?: "做好了！正在存到相簿…"
                         free -> "今天第 1 張免費（會存到相簿，也會傳給家人）"
                         canMake -> "今天已經做過了，再做一張新的要用 ${cost} 朵花\n（下面做過的圖可以免費再分享）"
-                        else -> "花不夠了（要 ${cost} 朵）。按時吃藥就會得到花喔！"
+                        else -> "花不夠了（要 ${cost} 朵）。按時吃藥就會得到花喔！\n（也可以在下面看廣告拿花）"
                     },
                     style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold,
                     color = if (shared) Clay.GreenInk else Clay.SunInk,
@@ -281,6 +317,13 @@ fun ElderCardsContent(
                 )
             }
         }
+        item {
+            MoreFlowersCard(
+                adsLeft = profile.adsLeft(today),
+                busy = adPhase == AdPhase.Loading,
+                onClick = { askAd = true },
+            )
+        }
         if (history.isNotEmpty()) {
             item { StepTitle("✓", "我做過的早安圖") }
             item { Text("按一下可以再看、再分享（不用花）", style = MaterialTheme.typography.titleMedium, color = Clay.InkSoft) }
@@ -292,6 +335,9 @@ fun ElderCardsContent(
         }
         item { HowToEarn() }
     }
+
+    if (askAd) AdConfirmDialog(onConfirm = { askAd = false; onWatchAd() }, onDismiss = { askAd = false })
+    AdPhaseDialog(adPhase, onCancel = onAdPhaseDone, onDone = onAdPhaseDone)
 
     if (writing) {
         WriteGreetingDialog(
@@ -546,6 +592,7 @@ private fun HowToEarn() {
             "按時吃藥（前後 30 分鐘內）" to "+${FlowerRules.ON_TIME}",
             "一天的藥全部吃完" to "+${FlowerRules.FULL_DAY}",
             "連續 7 天都吃完" to "+${FlowerRules.STREAK_7}",
+            "看一段廣告（每天最多 ${FlowerRules.AD_DAILY_MAX} 次）" to "+${FlowerRules.AD_REWARD}",
         ).forEach { (what, n) ->
             Row(Modifier.fillMaxWidth().padding(vertical = 4.dp), verticalAlignment = Alignment.CenterVertically) {
                 Text(what, style = MaterialTheme.typography.bodyLarge, color = Clay.Ink, modifier = Modifier.weight(1f))

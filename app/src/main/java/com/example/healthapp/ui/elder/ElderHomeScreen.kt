@@ -82,6 +82,7 @@ fun ElderHomeScreen(
                 onSpeak = speaker::speak,
                 onSave = vm::saveCard,
                 onUnlock = vm::unlock,
+                onAdReward = vm::rewardAd,
             )
         },
     ) {

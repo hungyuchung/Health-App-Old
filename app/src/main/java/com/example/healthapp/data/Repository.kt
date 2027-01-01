@@ -283,6 +283,22 @@ object Repo {
         ), SetOptions.merge()).awaitQuick()
     }
 
+    /** 看完獎勵廣告：+1 朵花，並記錄今天看了幾次（用交易避免連按重複計算、超過上限） */
+    suspend fun rewardAdFlower(elderId: String, today: String): Boolean {
+        val ref = elder(elderId)
+        return db.runTransaction { tx ->
+            val d = tx.get(ref)
+            val count = if (d.getString("adRewardDate") == today) (d.getLong("adRewardCount") ?: 0L).toInt() else 0
+            if (count >= FlowerRules.AD_DAILY_MAX) return@runTransaction false
+            tx.set(ref, mapOf(
+                "flowers" to FieldValue.increment(FlowerRules.AD_REWARD.toLong()),
+                "adRewardDate" to today,
+                "adRewardCount" to count + 1,
+            ), SetOptions.merge())
+            true
+        }.await()
+    }
+
     /** 家人按讚：標記這張圖，並送一則鼓勵給長輩（長輩會看到並聽到） */
     suspend fun likeCard(elderId: String, cardId: String, fromName: String) {
         cards(elderId).document(cardId).update("liked", true).awaitQuick()
@@ -312,6 +328,8 @@ object Repo {
         unlockedBgs = (d.get("unlockedBgs") as? List<*>)?.filterIsInstance<String>().orEmpty(),
         lastFreeCardDate = d.getString("lastFreeCardDate").orEmpty(),
         cardsMade = (d.getLong("cardsMade") ?: 0L).toInt(),
+        adRewardDate = d.getString("adRewardDate").orEmpty(),
+        adRewardCount = (d.getLong("adRewardCount") ?: 0L).toInt(),
     )
 
     private fun toCard(d: DocumentSnapshot) = MorningCard(

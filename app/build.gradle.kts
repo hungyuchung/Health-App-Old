@@ -63,6 +63,7 @@ dependencies {
     releaseImplementation(libs.firebase.appcheck.playintegrity)
     implementation(libs.mlkit.text.recognition.chinese)  // 藥袋中文文字辨識（離線）
     implementation(libs.kotlinx.coroutines.play.services)
+    implementation(libs.play.services.ads)               // AdMob：只用在「取得更多花朵」的獎勵廣告
 
     testImplementation(libs.junit)
 }

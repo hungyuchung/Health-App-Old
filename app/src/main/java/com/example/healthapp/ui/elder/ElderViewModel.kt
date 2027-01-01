@@ -118,6 +118,12 @@ class ElderViewModel(app: Application, private val elderId: String) : AndroidVie
 
     fun saveCard(card: MorningCard, cost: Int) = viewModelScope.launch { runCatching { Repo.saveCard(elderId, card, cost) } }
 
+    /** 看完獎勵廣告 → +1 朵花（每天上限在 Repo 用交易檢查） */
+    fun rewardAd() = viewModelScope.launch {
+        runCatching { kotlinx.coroutines.withTimeout(15_000) { Repo.rewardAdFlower(elderId, LocalDate.now().toString()) } }
+            .onFailure { android.util.Log.w("ElderVM", "廣告獎勵寫入失敗", it) }
+    }
+
     fun unlock(bg: CardBackground) = viewModelScope.launch { runCatching { Repo.unlockBackground(elderId, bg) } }
 
     fun setFontScale(scale: Float) = viewModelScope.launch { Repo.setElderDisplay(elderId, fontScale = scale) }

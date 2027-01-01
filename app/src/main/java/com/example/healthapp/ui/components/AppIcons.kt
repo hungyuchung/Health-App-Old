@@ -26,6 +26,7 @@ import androidx.compose.material.icons.rounded.Link
 import androidx.compose.material.icons.rounded.LocalFlorist
 import androidx.compose.material.icons.rounded.LocalHospital
 import androidx.compose.material.icons.rounded.Lock
+import androidx.compose.material.icons.rounded.PlayCircle
 import androidx.compose.material.icons.rounded.Medication
 import androidx.compose.material.icons.rounded.MonitorHeart
 import androidx.compose.material.icons.rounded.PhotoCamera
@@ -89,6 +90,7 @@ object AppIcons {
     val Flower = Icons.Rounded.LocalFlorist
     val Share = Icons.Rounded.Share
     val Lock = Icons.Rounded.Lock
+    val PlayAd = Icons.Rounded.PlayCircle
 
     fun topic(id: String): ImageVector = when (id) {
         "med" -> Pill
