@@ -132,7 +132,7 @@ object FlowerRules {
     const val ON_TIME_WINDOW_MIN = 30L
     // 看廣告拿花：刻意比吃藥少，避免「看廣告」取代「按時吃藥」的動機
     const val AD_REWARD = 1        // 看完一段獎勵廣告
-    const val AD_DAILY_MAX = 2     // 每天最多 2 次
+    const val AD_DAILY_MAX = 10    // 每天最多 10 次（測試與展示用；正式版建議改回 2）
 }
 
 /** 早安圖背景（全部用程式畫出來，不需要圖片素材；price=0 表示免費） */
