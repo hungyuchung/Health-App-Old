@@ -15,6 +15,7 @@ flowchart LR
     E2["大字畫面＋語音 TTS"]
     E3["早安圖編輯器＋花朵"]
     E4["背景同步 WorkManager"]
+    E5["取得更多花朵<br/>長輩主動看廣告"]
   end
   subgraph F["☁️ Firebase"]
     F1["Authentication<br/>匿名登入"]
@@ -22,6 +23,7 @@ flowchart LR
     F3["Security Rules"]
     F4["AI Logic → Gemini"]
     F5["App Check"]
+    F6["AdMob<br/>獎勵廣告（測試 ID）"]
   end
   subgraph M["👨‍👩‍👧 家人手機"]
     M1["今天的狀況"]
@@ -34,6 +36,7 @@ flowchart LR
   M3 -->|"OCR 文字"| F4
   F5 -.驗證.-> F4
   F3 -.保護.-> F2
+  E5 -->|"看完 +1 花（每日上限）"| F6
 ```
 
 ```mermaid
@@ -64,13 +67,14 @@ sequenceDiagram
 | AI | Firebase AI Logic → Gemini（gemini-3.5-flash-lite） | App 內不放 API 金鑰；配合 App Check 防止被盜用 |
 | 圖片 | Compose Canvas、GraphicsLayer、FileProvider、MediaStore | 早安圖背景用程式畫；存相簿、分享 LINE |
 | 語音 | Android TextToSpeech（zh-TW） | 長輩可以用聽的 |
+| 廣告 | Google AdMob 獎勵廣告（Rewarded Ad） | 只在「取得更多花朵」由長輩主動選擇；不放橫幅／插頁；家人端無廣告；限普遍級內容；每日上限用 Firestore 交易檢查 |
 
 ## 資料結構（Firestore）
 
 ```
 users/{uid}                        身分（ELDER / FAMILY）、連結的長輩
 pairing_codes/{6位數}               配對碼（30 分鐘有效）
-elders/{elderId}                   名稱、連續天數、花朵數、已解鎖背景、畫面設定
+elders/{elderId}                   名稱、連續天數、花朵數、已解鎖背景、畫面設定、今日看廣告次數
  ├─ members/{uid}                  已連結的家人
  ├─ medications/{id}               藥品（名稱、劑量、叮嚀、時間、AI 白話說明）
  ├─ logs/{日期_時間_藥}              服藥紀錄（ID 固定 → 重複打卡不會重複記）

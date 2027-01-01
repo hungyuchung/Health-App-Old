@@ -61,6 +61,8 @@ Android（Kotlin + Jetpack Compose）＋ Firebase（匿名登入、Cloud Firesto
 
 ## 文件
 
+- **[期末報告簡報（PDF）](docs/slides/早安康_期末報告.pdf)**：可編輯原始檔 [`docs/slides/slides.html`](docs/slides/slides.html)
+- **[報告講稿與 Demo 流程腳本](docs/demo-script.md)**：12 分鐘時間分配、上台前檢查清單、出狀況的備案
 - [系統架構圖與技術說明](docs/architecture.md)
 - [作品集口試 Q&A 小抄](docs/interview-qa.md)
 - [AI 協作聲明（草稿）](docs/ai-disclosure.md)
@@ -124,6 +126,9 @@ Android（Kotlin + Jetpack Compose）＋ Firebase（匿名登入、Cloud Firesto
 9. 長輩手機：「我的藥」按一下 → 唸出白話說明
 10. 長輩手機：按時打卡後出現「得到 🌸 朵花」→ 早安圖分頁 → 做一張並分享
 11. 家人手機：首頁看到早安圖 → 按讚回應 → 長輩手機出現鼓勵
+12. 長輩手機：早安圖頁往下滑 →「看廣告拿花」→ 看完測試廣告 → 得到 🌸 1 朵
+
+> 正式報告用的精簡版（4 分鐘）見 [docs/demo-script.md](docs/demo-script.md)。
 
 ## 專案結構
 

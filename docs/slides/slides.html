@@ -1,0 +1,325 @@
+<!DOCTYPE html>
+<html lang="zh-Hant"><head><meta charset="utf-8">
+<title>早安康 Morning Care｜期末報告</title>
+<!--
+  期末報告簡報（16:9，每頁 1280×720）
+  修改方式：直接改這個檔案的文字 → 用 Chrome 開啟 → 列印 → 另存為 PDF（版面：橫向、邊界：無、勾選「背景圖形」）
+  「＿＿＿」是需要自己填的地方（姓名、學號、分工、心得）
+-->
+<style>
+@font-face{font-family:H;src:url(../../app/src/main/res/font/jf_openhuninn.ttf)}
+@page{size:1280px 720px;margin:0}
+*{box-sizing:border-box}
+html,body{margin:0;background:#d9cfc3}
+body{font-family:H,sans-serif;color:#3B2F2A}
+.slide{width:1280px;height:720px;position:relative;overflow:hidden;background:#F7EFE4;margin:0 auto 24px;page-break-after:always;break-after:page}
+@media print{.slide{margin:0}}
+.top{position:absolute;left:0;right:0;top:0;height:10px;background:linear-gradient(90deg,#F59A3C,#E5674C,#4CA36A)}
+.sec{position:absolute;left:56px;top:30px;font-size:17px;color:#9A4E08;letter-spacing:2px}
+h1{position:absolute;left:56px;top:56px;margin:0;font-size:42px;color:#2F4A3A}
+.pg{position:absolute;right:40px;bottom:22px;font-size:15px;color:#9A8A7E}
+.foot{position:absolute;left:56px;bottom:22px;font-size:14px;color:#9A8A7E}
+.body{position:absolute;left:56px;right:56px;top:136px;bottom:60px}
+.card{background:#FFFDF8;border-radius:26px;padding:20px 24px;box-shadow:0 8px 18px rgba(120,80,40,.14), inset 0 2px 0 rgba(255,255,255,.8)}
+.card h3{margin:0 0 10px;font-size:28px}
+.card p,.card li{font-size:22px;line-height:1.6;color:#5A4A40;margin:0}
+.card ul{margin:0;padding-left:22px}
+.grid2{display:grid;grid-template-columns:1fr 1fr;gap:22px;align-content:start}
+.grid3{display:grid;grid-template-columns:1fr 1fr 1fr;gap:20px;align-content:start}
+.grid4{display:grid;grid-template-columns:repeat(4,1fr);gap:18px;align-content:start}
+.g{border-top:8px solid #4CA36A}.b{border-top:8px solid #4A8FD0}.o{border-top:8px solid #F59A3C}.p{border-top:8px solid #8A6AD0}.r{border-top:8px solid #E06A5A}
+.pill{display:inline-block;padding:6px 16px;border-radius:18px;font-size:21px;margin:3px 4px 3px 0;background:#EEF6EF;color:#2F6B45}
+.pill.o{background:#FFE6C7;color:#9A4E08;border:0}.pill.r{background:#FCD8CD;color:#93301C;border:0}.pill.b{background:#DCEBF8;color:#1E5B87;border:0}.pill.p{background:#E8E0F8;color:#55399A;border:0}
+.phone{border-radius:28px;background:#fff;padding:8px;box-shadow:0 10px 22px rgba(80,50,20,.22)}
+.phone img{display:block;width:100%;height:100%;object-fit:cover;object-position:top;border-radius:22px}
+.cap{text-align:center;font-size:16px;color:#7A6A60;margin-top:8px}
+pre{margin:0;font-family:ui-monospace,Menlo,Consolas,monospace;font-size:17px;line-height:1.55;background:#2E2A27;color:#F3E9DC;border-radius:18px;padding:16px 18px;white-space:pre;overflow:hidden}
+pre .c{color:#A8C99A}pre .k{color:#F5B971}pre .s{color:#E8A3A3}
+.big{font-size:22px;line-height:1.6}
+.roomy .card li{font-size:25px;line-height:1.8}.roomy .card h3{font-size:31px}
+.hl{color:#C0503A;font-weight:bold}
+table{border-collapse:separate;border-spacing:0;width:100%;font-size:20px}
+td,th{padding:11px 14px;text-align:left;border-bottom:1px solid #EADBCB;vertical-align:top}
+th{background:#2F4A3A;color:#fff;font-weight:normal}
+th:first-child{border-radius:14px 0 0 0}th:last-child{border-radius:0 14px 0 0}
+tr:nth-child(even) td{background:#FFF8EE}
+.step{display:flex;align-items:flex-start;gap:14px;margin-bottom:18px}
+.num{flex:none;width:40px;height:40px;border-radius:20px;background:#F59A3C;color:#fff;font-size:21px;text-align:center;line-height:40px;box-shadow:0 3px 6px rgba(0,0,0,.15)}
+.step b{font-size:24px}.step span{display:block;font-size:19px;color:#6B5C53;margin-top:3px}
+</style></head><body>
+
+<!-- 1 封面 -->
+<section class="slide" style="background:linear-gradient(135deg,#FFF3E0,#FCE3D2 55%,#E6F2E6)">
+  <div class="top"></div>
+  <div style="position:absolute;left:90px;top:150px">
+    <div style="font-size:24px;color:#9A4E08;letter-spacing:3px">行動軟體設計｜期末專題報告</div>
+    <div style="font-size:92px;color:#2F4A3A;margin-top:14px">早安康</div>
+    <div style="font-size:44px;color:#C0503A;margin-top:-4px">Morning Care</div>
+    <div style="font-size:27px;color:#5A4A40;margin-top:26px;line-height:1.6">準時吃藥，換一張早安圖<br>長輩用藥提醒 × 家人安心 × 早安圖獎勵</div>
+    <div style="font-size:20px;color:#7A6A60;margin-top:40px">報告人：＿＿＿＿（學號 ＿＿＿＿）　資訊管理學系</div>
+  </div>
+  <div style="position:absolute;right:90px;top:90px;width:300px;height:540px" class="phone"><img src="../screenshots/2_elder_due.png"></div>
+</section>
+
+<!-- 2 動機 -->
+<section class="slide"><div class="top"></div>
+  <div class="sec">01　動機與目的</div><h1>為什麼做「早安康」？</h1>
+  <div class="body grid3" style="grid-template-rows:250px auto">
+    <div class="card o"><h3>💊 長輩常忘記吃藥</h3><p>慢性病一天要吃好幾次藥；吃了沒、吃了幾次，自己也不確定。</p></div>
+    <div class="card b"><h3>📱 家人不在身邊</h3><p>子女白天上班、住得遠，只能打電話問「藥吃了沒？」，長輩也怕麻煩家人。</p></div>
+    <div class="card r"><h3>🌅 但長輩最愛傳早安圖</h3><p>每天早上在 LINE 傳早安圖，是長輩和家人<b>最自然的互動</b>。</p></div>
+    <div class="card g" style="grid-column:1/4;text-align:center;padding:26px">
+      <div style="font-size:30px;color:#2F4A3A">把「<span class="hl">按時吃藥</span>」變成「<span class="hl">做早安圖的花朵</span>」</div>
+      <p style="font-size:20px;margin-top:10px">長輩得到成就感與樂趣 → 家人看到狀況、按讚鼓勵 → 形成正向循環</p>
+    </div>
+  </div>
+  <div class="pg">2</div>
+</section>
+
+<!-- 3 目標使用者與設計目標 -->
+<section class="slide"><div class="top"></div>
+  <div class="sec">01　動機與目的</div><h1>兩種使用者，一個 App</h1>
+  <div class="body grid2 roomy">
+    <div class="card r"><h3>👵 長輩端</h3><ul>
+      <li>不用帳號密碼：畫面顯示 6 位數配對碼就好</li>
+      <li>時間到了<b>響鈴＋大字＋語音唸藥名</b></li>
+      <li>一個大按鈕「我吃好了」，通知上也能按</li>
+      <li>做早安圖、分享 LINE、收到家人鼓勵</li></ul></div>
+    <div class="card b"><h3>👨‍👩‍👧 家人端</h3><ul>
+      <li>輸入配對碼就連上長輩</li>
+      <li>新增藥品：<b>拍藥袋 AI 自動填入</b></li>
+      <li>即時看到服藥狀況；沒吃會收到通知</li>
+      <li>遠端調整長輩畫面（字體、分頁、撥號）</li></ul></div>
+    <div class="card g" style="grid-column:1/3"><h3>設計目標</h3>
+      <span class="pill">沒網路也會準時響</span><span class="pill o">長輩零學習成本</span><span class="pill b">家人安心不打擾</span><span class="pill p">AI 幫忙但不亂編</span><span class="pill r">健康 App 不被廣告打斷</span>
+    </div>
+  </div>
+  <div class="pg">3</div>
+</section>
+
+<!-- 4 功能總覽 -->
+<section class="slide"><div class="top"></div>
+  <div class="sec">02　功能與介面設計</div><h1>功能總覽</h1>
+  <div class="body grid4 roomy" style="align-content:stretch">
+    <div class="card o"><h3>P0 核心</h3><ul><li>配對碼連結</li><li>藥品與時間</li><li>準時響鈴、15 分鐘再提醒</li><li>我吃好了（通知也能按）</li><li>家人即時狀態、逾時通知</li></ul></div>
+    <div class="card b"><h3>P1 生活</h3><ul><li>回診／領藥行事曆</li><li>前一晚與 2 小時前提醒</li><li>遠端調整長輩畫面</li><li>語音朗讀</li><li>鼓勵貼圖、健康小樹</li></ul></div>
+    <div class="card p"><h3>P2 AI</h3><ul><li>拍藥袋 OCR 自動填入</li><li>Gemini 整理欄位</li><li>AI 白話用藥說明</li><li>健康知識、常用電話</li></ul></div>
+    <div class="card r"><h3>★ 亮點</h3><ul><li>早安圖編輯器</li><li>花朵獎勵機制</li><li>進階文字樣式</li><li>存相簿、分享 LINE</li><li>家人按讚＝鼓勵</li><li>看廣告拿花（加分）</li></ul></div>
+  </div>
+  <div class="pg">4</div>
+</section>
+
+<!-- 5 介面設計 -->
+<section class="slide"><div class="top"></div>
+  <div class="sec">02　功能與介面設計</div><h1>為長輩設計的「黏土風」介面</h1>
+  <div class="body" style="display:flex;gap:26px">
+    <div style="flex:1.05" class="card"><h3>設計原則</h3><ul>
+      <li><b>大</b>：按鈕至少 60dp、字級可由家人遠端調整</li>
+      <li><b>軟</b>：黏土風立體按鈕，看得出「可以按」</li>
+      <li><b>暖</b>：jf open 粉圓字體，親切好讀</li>
+      <li><b>聽</b>：藥名、早安句子都可以唸出來</li>
+      <li><b>清楚</b>：圖示一律搭配文字</li>
+      <li><b>不怕按錯</b>：撥號等功能家人可關閉</li></ul></div>
+    <div style="width:210px"><div class="phone" style="height:430px"><img src="../screenshots/2_elder_due.png"></div><div class="cap">長輩：吃藥時間到</div></div>
+    <div style="width:210px"><div class="phone" style="height:430px"><img src="../screenshots/4_family.png"></div><div class="cap">家人：今天的狀況</div></div>
+    <div style="width:210px"><div class="phone" style="height:430px"><img src="../screenshots/6_elder_appts.png"></div><div class="cap">長輩：看醫生</div></div>
+  </div>
+  <div class="pg">5</div>
+</section>
+
+<!-- 6 亮點 早安圖 -->
+<section class="slide"><div class="top"></div>
+  <div class="sec">02　功能與介面設計</div><h1>亮點：早安圖＋花朵獎勵</h1>
+  <div class="body" style="display:flex;gap:24px">
+    <div style="flex:1;display:flex;flex-direction:column;gap:16px">
+      <div class="card o"><h3>🌸 怎麼得到花</h3>
+        <table style="font-size:21px"><tr><td>按時吃藥（前後 30 分鐘）</td><td>+1</td></tr><tr><td>一天的藥全部吃完</td><td>+2</td></tr><tr><td>連續 7 天都吃完</td><td>+5</td></tr><tr><td>看一段獎勵廣告（每日上限）</td><td>+1</td></tr></table>
+        <p style="font-size:19px;margin-top:8px">晚吃不給花，但<b>永遠不扣花</b>——不讓長輩有挫折感</p></div>
+      <div class="card r"><h3>🖼 怎麼用花</h3><p>每天第 1 張免費、之後每張 2 朵；荷花池／星空／喜氣背景用花解鎖</p></div>
+    </div>
+    <div style="width:250px"><div class="phone" style="height:250px"><img src="../screenshots/11_card_gallery.png"></div><div class="cap">程式畫的背景</div>
+      <div class="phone" style="height:180px;margin-top:10px"><img src="../screenshots/12_card_styles.png"></div><div class="cap">進階：字體、彩虹字</div></div>
+    <div style="width:250px"><div class="phone" style="height:480px"><img src="../screenshots/10_elder_cards.png"></div><div class="cap">三步驟：背景→句子→小圖</div></div>
+  </div>
+  <div class="pg">6</div>
+</section>
+
+<!-- 7 系統架構 -->
+<section class="slide"><div class="top"></div>
+  <div class="sec">03　開發技術與程式實作</div><h1>系統架構</h1>
+  <img src="../architecture.png" style="position:absolute;left:0;right:0;margin:auto;top:118px;height:572px;border-radius:20px;box-shadow:0 8px 20px rgba(0,0,0,.15)">
+  <div class="pg">7</div>
+</section>
+
+<!-- 8 核心流程 -->
+<section class="slide"><div class="top"></div>
+  <div class="sec">03　開發技術與程式實作</div><h1>核心流程：從新增藥品到家人安心</h1>
+  <img src="../flow.png" style="position:absolute;left:0;right:0;margin:auto;top:124px;height:566px;border-radius:20px;box-shadow:0 8px 20px rgba(0,0,0,.15)">
+  <div class="pg">8</div>
+</section>
+
+<!-- 9 課程技術應用 -->
+<section class="slide"><div class="top"></div>
+  <div class="sec">03　開發技術與程式實作</div><h1>課程技術怎麼用在專案裡</h1>
+  <div class="body">
+    <table>
+      <tr><th style="width:26%">課程技術</th><th>在早安康的用途</th></tr>
+      <tr><td>Jetpack Compose、Material 3</td><td>全部畫面；自訂黏土風元件 ClayButton／ClayCard；Canvas 畫早安圖背景</td></tr>
+      <tr><td>ViewModel＋StateFlow</td><td>長輩端／家人端狀態管理，Firestore 即時資料 → 畫面自動更新</td></tr>
+      <tr><td>Intent、Activity Result</td><td>系統相機拍藥袋、相簿選照片、撥號、分享到 LINE</td></tr>
+      <tr><td>Notification、BroadcastReceiver</td><td>吃藥通知上直接按「我吃好了」；重開機後重設鬧鐘</td></tr>
+      <tr><td>AlarmManager、WorkManager</td><td>精準吃藥鬧鐘（本機）；每 15 分鐘背景同步、家人逾時通知</td></tr>
+      <tr><td>Firebase Auth／Firestore</td><td>匿名登入＋配對碼；即時同步、離線快取；Security Rules 保護資料</td></tr>
+      <tr><td>檔案、FileProvider、MediaStore</td><td>早安圖存手機與相簿「早安康」，安全地分享給其他 App</td></tr>
+      <tr><td>AdMob（加分）</td><td>只用獎勵廣告，放在「取得更多花朵」</td></tr>
+    </table>
+  </div>
+  <div class="pg">9</div>
+</section>
+
+<!-- 10 AI -->
+<section class="slide"><div class="top"></div>
+  <div class="sec">03　開發技術與程式實作</div><h1>AI 應用：拍藥袋 → 自動填入 → 白話說明</h1>
+  <div class="body" style="display:flex;gap:24px">
+    <div style="flex:1">
+      <div class="step"><div class="num">1</div><div><b>裝置端 AI：ML Kit 中文文字辨識</b><span>不用上傳照片、沒網路也能辨識藥袋文字</span></div></div>
+      <div class="step"><div class="num">2</div><div><b>生成式 AI：Gemini 整理成結構化 JSON</b><span>去掉條碼、電話等雜訊 → 藥名、劑量、叮嚀、一天幾次</span></div></div>
+      <div class="step"><div class="num" style="background:#E06A5A">3</div><div><b>防止 AI 亂編（Guardrail）</b><span>先判斷 recognized；「Brunch」「測試」等不是藥 → 拒絕撰寫，請家人確認</span></div></div>
+      <div class="step"><div class="num" style="background:#4CA36A">4</div><div><b>備援：沒網路改用內建規則解析</b><span>AI 失敗時 App 仍然可用，並告訴使用者這次沒用 AI</span></div></div>
+      <div class="step"><div class="num" style="background:#4A8FD0">5</div><div><b>資安：Firebase AI Logic＋App Check</b><span>公開的程式碼中沒有 API 金鑰；只有真的 App 能呼叫 AI</span></div></div>
+    </div>
+    <div style="width:250px"><div class="phone" style="height:470px"><img src="../screenshots/9_med_edit.png"></div><div class="cap">家人：新增藥品</div></div>
+  </div>
+  <div class="pg">10</div>
+</section>
+
+<!-- 11 重要程式碼 1 -->
+<section class="slide"><div class="top"></div>
+  <div class="sec">03　開發技術與程式實作</div><h1>重要程式碼（1）：AI 認不出就不寫</h1>
+  <div class="body grid2" style="grid-template-columns:1.35fr 1fr">
+<pre><span class="c">// scan/AiHelper.kt（節錄）</span>
+<span class="k">val</span> prompt = <span class="s">"""
+  你是謹慎又親切的台灣藥師 …
+  像「測試」「Brunch」這種一般詞語、食物、
+  亂打的字，都算認不出來，recognized 必須是 false
+  只輸出 JSON：{"recognized":…,"identified":…,"summary":…}
+"""</span>
+<span class="k">val</span> raw = withTimeout(<span class="s">30_000</span>) {
+    jsonModel.generateContent(prompt).text
+}
+<span class="k">val</span> o = JSONObject(raw)
+<span class="k">if</span> (!o.optBoolean(<span class="s">"recognized"</span>) || summary.isBlank()) {
+    <span class="k">throw</span> AiException(<span class="s">"AI 認不出「$name」是什麼藥，
+        所以沒有幫您寫。"</span>)
+}</pre>
+    <div class="card p"><h3>重點</h3><ul>
+      <li>用 <b>JSON 結構化輸出</b>，程式才能可靠地讀取 AI 的回答</li>
+      <li>把「<b>認不認得</b>」交給 AI 自己回報，程式依結果決定要不要顯示</li>
+      <li>說明由家人<b>確認後才存檔</b>，長輩看到的都是家人看過的內容</li>
+      <li>錯誤訊息轉成白話（逾時、額度、App Check…）</li></ul></div>
+  </div>
+  <div class="pg">11</div>
+</section>
+
+<!-- 12 重要程式碼 2 -->
+<section class="slide"><div class="top"></div>
+  <div class="sec">03　開發技術與程式實作</div><h1>重要程式碼（2）：準時鬧鐘＋重複按不重複記</h1>
+  <div class="body grid2">
+<pre><span class="c">// reminder/ReminderScheduler.kt</span>
+<span class="c">// setAlarmClock 最準時，不會被省電模式延後</span>
+am.setAlarmClock(
+    AlarmManager.AlarmClockInfo(triggerAt, show),
+    pi
+)
+<span class="c">// 15 分鐘後還沒吃 → 再排一次提醒</span>
+<span class="c">// BootReceiver：重開機後全部重設</span></pre>
+<pre><span class="c">// data/Repository.kt  checkInSlot()</span>
+<span class="c">// 紀錄 ID 固定：日期_時間_藥 → 按兩次也只有一筆</span>
+batch.set(
+  logs(elderId).document(
+      DoseLog.docId(date, time, id)),
+  mapOf(<span class="s">"status"</span> to TAKEN, <span class="s">"takenAt"</span> to now))
+<span class="c">// 按時（±30 分鐘）才給花；晚了不給也不扣</span>
+<span class="k">var</span> earned = <span class="k">if</span> (isOnTime(date, time)) ON_TIME <span class="k">else</span> 0
+earned += updateStreak(elderId, date, expected)
+elder(elderId).set(mapOf(<span class="s">"flowers"</span> to
+  FieldValue.increment(earned)), merge())</pre>
+    <div class="card o" style="grid-column:1/3"><p class="big">鬧鐘排在<b>長輩手機本機</b>，沒網路也準時；資料寫入用 <b>Firestore 離線快取</b>，恢復連線自動上傳；花朵用 <b>FieldValue.increment</b> 避免兩支手機同時寫入時互相覆蓋。</p></div>
+  </div>
+  <div class="pg">12</div>
+</section>
+
+<!-- 13 廣告 -->
+<section class="slide"><div class="top"></div>
+  <div class="sec">03　開發技術與程式實作（加分項）</div><h1>AdMob：健康 App 該怎麼放廣告？</h1>
+  <div class="body" style="display:flex;gap:24px">
+    <div style="flex:1;display:flex;flex-direction:column;gap:16px">
+      <div class="card r"><h3>🚫 不做的事</h3><p>不放橫幅、不放插頁式廣告；<b>家人端完全沒有廣告</b>；吃藥、看醫生時絕不打斷</p></div>
+      <div class="card g"><h3>✅ 只用「獎勵廣告」，而且由長輩自己選</h3><ul>
+        <li>放在早安圖頁「取得更多花朵」，看完 +1 朵花</li>
+        <li>看之前先說明：多久、怎麼按 ✕、中途離開不扣花</li>
+        <li>按下確認才載入；只接受普遍級（G）內容</li>
+        <li>每日上限（Firestore 交易檢查），不取代吃藥的動機</li></ul></div>
+      <p style="font-size:17px;color:#7A6A60;margin:0">開發中使用 Google 官方測試 ID（ca-app-pub-3940256099942544/5224354917），符合老師教的測試方式</p>
+    </div>
+    <div style="width:320px"><div class="phone" style="height:360px"><img src="../screenshots/14_more_flowers.png"></div><div class="cap">取得更多花朵</div></div>
+  </div>
+  <div class="pg">13</div>
+</section>
+
+<!-- 14 Demo -->
+<section class="slide" style="background:linear-gradient(135deg,#FFF3E0,#E6F2E6)"><div class="top"></div>
+  <div class="sec">04　實際操作展示（約 4 分鐘）</div><h1>現場 Demo：長輩手機 × 家人手機</h1>
+  <div class="body grid2">
+    <div class="card b"><div class="step"><div class="num">1</div><div><span class="pill r" style="font-size:16px;padding:2px 10px;display:block;width:fit-content;margin:0 0 4px">長輩</span><b>顯示 6 位數配對碼</b><span>長輩不用打字、不用帳號</span></div></div><div class="step"><div class="num">2</div><div><span class="pill b" style="font-size:16px;padding:2px 10px;display:block;width:fit-content;margin:0 0 4px">家人</span><b>輸入配對碼，連上長輩</b><span>兩支手機開始即時同步</span></div></div><div class="step"><div class="num">3</div><div><span class="pill b" style="font-size:16px;padding:2px 10px;display:block;width:fit-content;margin:0 0 4px">家人</span><b>拍藥袋 → AI 自動填入</b><span>再按「用 AI 幫我寫」產生白話說明</span></div></div><div class="step"><div class="num">4</div><div><span class="pill b" style="font-size:16px;padding:2px 10px;display:block;width:fit-content;margin:0 0 4px">家人</span><b>把吃藥時間設在 2 分鐘後</b><span>長輩手機自動排好鬧鐘</span></div></div></div>
+    <div class="card r"><div class="step"><div class="num">5</div><div><span class="pill r" style="font-size:16px;padding:2px 10px;display:block;width:fit-content;margin:0 0 4px">長輩</span><b>鬧鐘響 → 語音唸藥名 → 我吃好了</b><span>得到 🌸 花；家人手機立刻顯示「已吃」</span></div></div><div class="step"><div class="num">6</div><div><span class="pill r" style="font-size:16px;padding:2px 10px;display:block;width:fit-content;margin:0 0 4px">長輩</span><b>做早安圖 → 存相簿 → 分享 LINE</b><span>再做一張花不夠 → 示範「看廣告拿花」</span></div></div><div class="step"><div class="num">7</div><div><span class="pill b" style="font-size:16px;padding:2px 10px;display:block;width:fit-content;margin:0 0 4px">家人</span><b>家人首頁即時出現早安圖 → 按讚</b><span>按讚會變成一則鼓勵，傳回長輩手機</span></div></div><div class="step"><div class="num">8</div><div><span class="pill r" style="font-size:16px;padding:2px 10px;display:block;width:fit-content;margin:0 0 4px">長輩</span><b>長輩看到鼓勵，並且唸出來</b><span>完成一次「吃藥 → 分享 → 被關心」</span></div></div></div>
+    <div class="card g" style="grid-column:1/3;padding:14px 24px"><p>備案：網路不穩時改播預錄影片；AI 失敗時 App 會自動改用內建規則，照樣能示範</p></div>
+  </div>
+  <div class="pg">14</div>
+</section>
+
+<!-- 15 問題與解法 -->
+<section class="slide"><div class="top"></div>
+  <div class="sec">05　結論與心得</div><h1>遇到的問題與解法</h1>
+  <div class="body">
+    <table>
+      <tr><th style="width:32%">問題</th><th style="width:36%">原因</th><th>解法</th></tr>
+      <tr><td>分享到 LINE 是空白圖</td><td>預覽捲出畫面後被回收，錄不到圖</td><td>另外隱形畫一張 1080×1080 專門給分享用</td></tr>
+      <tr><td>AI 回「App Check token is invalid」</td><td>開啟強制驗證，但 App 沒送驗證</td><td>加入 App Check；測試版用偵錯權杖、正式版 Play Integrity</td></tr>
+      <tr><td>AI 幫「Brunch」編了一段藥效</td><td>語言模型會「順著寫」</td><td>要求回報 recognized，認不出就拒絕並請家人確認</td></tr>
+      <tr><td>Android 13+ 鬧鐘不準、被省電延後</td><td>精準鬧鐘權限變嚴格</td><td>USE_EXACT_ALARM＋setAlarmClock，開機重設</td></tr>
+      <tr><td>裝到模擬器一直逾時</td><td>APK 含多種 CPU 架構、檔案太大</td><td>只保留手機用的 ARM 架構，改用實機測試</td></tr>
+      <tr><td>健康 App 放廣告的疑慮</td><td>插頁廣告會打斷長輩</td><td>只用長輩自選的獎勵廣告，並設每日上限</td></tr>
+    </table>
+  </div>
+  <div class="pg">15</div>
+</section>
+
+<!-- 16 未來與心得 -->
+<section class="slide"><div class="top"></div>
+  <div class="sec">05　結論與心得</div><h1>未來發展與心得</h1>
+  <div class="body grid2">
+    <div class="card g"><h3>🚀 未來發展</h3><ul>
+      <li>邀請長輩試用：已設計觀察任務與 SUS 問卷</li>
+      <li>家人「送花」給長輩（不用廣告的花朵來源）</li>
+      <li>AI 幫長輩想早安句子、每週服藥摘要給家人</li>
+      <li>多位家人共同照顧、連結多位長輩</li>
+      <li>上架 Google Play（正式廣告 ID、Play Integrity）</li></ul></div>
+    <div class="card o"><h3>💬 心得</h3>
+      <p>＿＿＿＿＿＿＿＿＿＿＿＿＿＿＿＿＿＿＿＿＿<br>＿＿＿＿＿＿＿＿＿＿＿＿＿＿＿＿＿＿＿＿＿<br>＿＿＿＿＿＿＿＿＿＿＿＿＿＿＿＿＿＿＿＿＿</p>
+      <h3 style="margin-top:14px">🤝 分工／AI 協作</h3>
+      <p>＿＿＿：需求與規格、介面設計決策、實機測試與回報<br>AI 工具：協助撰寫程式碼與文件；每項功能都經實機測試，並理解主要程式</p></div>
+  </div>
+  <div class="pg">16</div>
+</section>
+
+<!-- 17 謝謝 -->
+<section class="slide" style="background:linear-gradient(135deg,#FFF3E0,#FCE3D2 55%,#E6F2E6)"><div class="top"></div>
+  <div style="position:absolute;left:0;right:0;top:220px;text-align:center">
+    <div style="font-size:76px;color:#2F4A3A">謝謝聆聽</div>
+    <div style="font-size:30px;color:#C0503A;margin-top:16px">早安康 Morning Care｜準時吃藥，換一張早安圖</div>
+    <div style="font-size:20px;color:#7A6A60;margin-top:40px">github.com/hungyuchung/Health-App-Old</div>
+  </div>
+</section>
+
+</body></html>
