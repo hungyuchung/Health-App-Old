@@ -1,0 +1,502 @@
+<!DOCTYPE html>
+<html lang="zh-Hant"><head><meta charset="utf-8">
+<title>早安康 Morning Care｜技術文件</title>
+<style>
+@font-face{font-family:Huninn;src:url(../../app/src/main/res/font/jf_openhuninn.ttf)}
+@page{size:A4 portrait;margin:16mm 16mm 18mm}
+*{box-sizing:border-box}
+body{font-family:"WenQuanYi Zen Hei","Microsoft JhengHei","PingFang TC","Noto Sans TC",sans-serif;font-size:10.2pt;line-height:1.62;color:#222;background:#fff;margin:0}
+h1,h2,h3,.title{font-family:Huninn,"Microsoft JhengHei",sans-serif;color:#1f3b2c;font-weight:normal}
+h2{font-size:17pt;margin:0 0 8px;padding:4px 0 6px;border-bottom:2.5px solid #2E8B57;break-after:avoid}
+h2 .n{color:#E5674C;margin-right:8px}
+h3{font-size:12.5pt;margin:16px 0 5px;color:#2b4a39;break-after:avoid}
+h3 .n{color:#9A4E08;margin-right:6px}
+p{margin:4px 0 8px}
+ul,ol{margin:4px 0 8px;padding-left:22px}
+li{margin:2px 0}
+b{color:#111}
+code{font-family:"DejaVu Sans Mono",Consolas,"WenQuanYi Zen Hei Mono",monospace;font-size:8.8pt;background:#f3f1ee;padding:0 3px;border-radius:3px}
+pre{font-family:"DejaVu Sans Mono",Consolas,"WenQuanYi Zen Hei Mono",monospace;font-size:8.3pt;line-height:1.45;background:#f7f6f3;border:1px solid #e2ddd5;border-left:4px solid #2E8B57;border-radius:6px;padding:8px 10px;margin:6px 0 10px;white-space:pre-wrap;break-inside:avoid}
+pre .c{color:#6a8a5a}
+table{border-collapse:collapse;width:100%;margin:6px 0 10px;font-size:9.4pt;break-inside:auto}
+th,td{border:1px solid #d9d4cc;padding:4px 7px;text-align:left;vertical-align:top}
+th{background:#eef5f0;color:#1f3b2c;font-weight:bold}
+tr{break-inside:avoid}
+.box{border:1px solid #d9d4cc;border-radius:8px;padding:8px 12px;margin:8px 0;break-inside:avoid}
+.why{background:#fff8ec;border-color:#f0d9b5}
+.why:before{content:"為什麼這樣做？";display:block;font-weight:bold;color:#9A4E08;margin-bottom:2px}
+.qa{background:#f3f8f5;border-color:#cfe3d6}
+.warn{background:#fdf0ed;border-color:#f1c7bd}
+.small{font-size:8.8pt;color:#666}
+.sec{break-before:page}
+.flow > h2:first-child{margin-top:20px}
+.img{break-inside:avoid}
+.img{width:100%;border:1px solid #ddd;border-radius:6px;margin:6px 0}
+.two{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+/* 封面 */
+.cover{height:255mm;display:flex;flex-direction:column;justify-content:center;padding:0 8mm}
+.cover .title{font-size:40pt;line-height:1.15}
+.cover .sub{font-size:16pt;color:#C0503A;font-family:Huninn,sans-serif;margin:4px 0 24px}
+.cover .meta td{border:none;padding:3px 10px 3px 0;font-size:10.5pt}
+.toc{columns:2;column-gap:12mm;font-size:10pt;margin-top:18px}
+.toc div{break-inside:avoid;margin:2px 0}
+</style></head><body>
+
+<!-- ============ 封面 ============ -->
+<section class="cover">
+  <div style="display:flex;align-items:center;gap:18px">
+    <svg width="78" height="78" viewBox="18 18 72 72" style="border-radius:18px;flex:none"><defs><clipPath id="c"><rect x="18" y="18" width="72" height="72" rx="17"/></clipPath><linearGradient id="bg" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#FFF4DE"/><stop offset="1" stop-color="#FFD3A8"/></linearGradient><linearGradient id="sun" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#FFD27A"/><stop offset="1" stop-color="#F59A3C"/></linearGradient></defs><g clip-path="url(#c)"><rect width="108" height="108" fill="url(#bg)"/><circle cx="54" cy="58" r="27" fill="#FFA53A" fill-opacity=".2"/><circle cx="54" cy="58" r="19" fill="url(#sun)"/><path fill="#7CC79A" d="M14,70 Q34,58 54,66 Q74,74 94,62 L94,94 L14,94 Z"/><path fill="#2E8B57" d="M14,78 Q38,66 60,74 Q78,80 94,72 L94,94 L14,94 Z"/><path fill="#2E8B57" d="M53,38h2v8h-2z"/><path fill="#3FA46A" d="M54,40 C50,34 44,33 41,35 C44,40 50,42 54,40 Z"/><path fill="#5BBF83" d="M54,38 C57,31 63,29 67,31 C64,37 58,40 54,38 Z"/></g></svg>
+    <div class="title">早安康 Morning Care</div>
+  </div>
+  <div class="sub">技術文件：這個 App 是怎麼做出來的</div>
+  <p style="font-size:11.5pt">長輩用藥提醒 × 家人即時關心 × 早安圖獎勵的 Android App。<br>本文件說明架構、資料設計、各功能的實作方式與設計理由，並整理常見技術問答。</p>
+  <table class="meta" style="width:auto;margin-top:14px">
+    <tr><td><b>平台</b></td><td>Android 8.0（API 26）以上；Kotlin＋Jetpack Compose</td></tr>
+    <tr><td><b>後端</b></td><td>Firebase（Authentication、Cloud Firestore、AI Logic、App Check）</td></tr>
+    <tr><td><b>AI</b></td><td>ML Kit 中文文字辨識（裝置端）＋ Gemini（gemini-3.5-flash-lite）</td></tr>
+    <tr><td><b>原始碼</b></td><td>github.com/hungyuchung/Health-App-Old（Kotlin 約 6,000 行）</td></tr>
+    <tr><td><b>課程</b></td><td>行動軟體設計與開發｜期末專題</td></tr>
+  </table>
+  <div class="toc">
+    <div>1　專案概要</div><div>2　開發環境與技術選擇</div><div>3　系統架構</div><div>4　程式結構與分層</div>
+    <div>5　資料設計（Firestore）與權限</div><div>6　身分與配對</div><div>7　吃藥提醒（鬧鐘與通知）</div>
+    <div>8　打卡、花朵與連續天數</div><div>9　家人端即時同步與背景通知</div><div>10　回診／領藥提醒</div>
+    <div>11　拍藥袋：OCR＋AI</div><div>12　早安圖編輯器</div><div>13　AdMob 獎勵廣告</div>
+    <div>14　介面設計系統與無障礙</div><div>15　資安與隱私</div><div>16　測試與驗證</div>
+    <div>17　開發中遇到的問題</div><div>18　限制與未來發展</div><div>19　技術問答速查</div>
+  </div>
+</section>
+
+<!-- ============ 1 ============ -->
+<section class="sec">
+<h2><span class="n">1</span>專案概要</h2>
+<p><b>要解決的問題：</b>長輩一天要吃好幾次藥，常忘記或記不得吃了沒；家人不在身邊只能打電話確認。長輩最常做的手機互動是傳早安圖，所以把「按時吃藥」設計成「得到做早安圖的花朵」，讓提醒變成有樂趣的日常。</p>
+<p><b>使用者：</b>同一個 App，第一次開啟選「我是長輩」或「我是家人」，之後介面完全不同。</p>
+<table>
+<tr><th style="width:18%">角色</th><th>主要功能</th></tr>
+<tr><td>長輩端</td><td>顯示 6 位數配對碼；時間到響鈴＋大字＋語音唸藥名；一鍵「我吃好了」（通知上也能按）；看醫生行事曆與提醒；健康知識與常用電話；做早安圖並分享 LINE；收到家人鼓勵（會唸出來）；看廣告拿花</td></tr>
+<tr><td>家人端</td><td>輸入配對碼連結長輩；新增／編輯藥品與時間；拍藥袋自動填入（OCR＋AI）；AI 白話用藥說明；即時看服藥狀況；沒吃會收到通知；新增回診；遠端調整長輩畫面（字體、分頁、撥號）；看長輩的早安圖並按讚</td></tr>
+</table>
+<h3>功能分級（開發順序）</h3>
+<table>
+<tr><th style="width:14%">等級</th><th>內容</th></tr>
+<tr><td>P0 核心</td><td>匿名登入＋配對、藥品與時間、精準鬧鐘、15 分鐘再提醒、通知上打卡、家人即時狀態、逾時通知</td></tr>
+<tr><td>P1</td><td>回診／領藥行事曆與提醒、長輩分頁、家人遠端調整畫面、語音朗讀、鼓勵貼圖、健康小樹</td></tr>
+<tr><td>P2</td><td>拍藥袋 OCR、Gemini 整理欄位、AI 白話說明、健康知識、常用電話</td></tr>
+<tr><td>亮點</td><td>早安圖編輯器（背景、句子、貼圖、進階文字樣式）＋花朵獎勵；存相簿、分享；家人按讚</td></tr>
+<tr><td>加分</td><td>AdMob 獎勵廣告「取得更多花朵」</td></tr>
+</table>
+
+<!-- ============ 2 ============ -->
+<h2 style="margin-top:18px"><span class="n">2</span>開發環境與技術選擇</h2>
+<table>
+<tr><th style="width:26%">項目</th><th style="width:30%">版本／設定</th><th>說明</th></tr>
+<tr><td>開發工具</td><td>Android Studio、Gradle 9.6、AGP 9.4.1</td><td>AGP 9 內建 Kotlin 支援</td></tr>
+<tr><td>語言</td><td>Kotlin 2.4.21、Java 17</td><td>協程（Coroutines）處理非同步</td></tr>
+<tr><td>SDK</td><td>minSdk 26、target／compileSdk 37</td><td>Android 8.0 以上（通知頻道從 8.0 開始）</td></tr>
+<tr><td>UI</td><td>Jetpack Compose（BOM 2026.02.01）、Material 3</td><td>宣告式 UI；自訂黏土風元件</td></tr>
+<tr><td>架構元件</td><td>Lifecycle／ViewModel 2.11、Navigation Compose 2.9.6</td><td>StateFlow 管理畫面狀態</td></tr>
+<tr><td>背景工作</td><td>WorkManager 2.11</td><td>每 15 分鐘同步與家人通知</td></tr>
+<tr><td>Firebase</td><td>BoM 35.0.2：Auth、Firestore、AI Logic、App Check</td><td>不用自己架伺服器</td></tr>
+<tr><td>文字辨識</td><td>ML Kit text-recognition-chinese 16.0.1</td><td>模型打包在 App 內，離線可用</td></tr>
+<tr><td>廣告</td><td>play-services-ads 25.6.0</td><td>與課程範例相同版本</td></tr>
+<tr><td>APK</td><td>只保留 arm64-v8a、armeabi-v7a</td><td>實機用 ARM；縮小檔案（約 55 MB）</td></tr>
+</table>
+<div class="box why">
+<ul>
+<li><b>Compose 而不是 XML：</b>長輩畫面需要大量自訂元件（黏土按鈕、卡片），Compose 用函式組合 UI、狀態改變自動重畫，寫起來比 XML＋findViewById 簡潔。</li>
+<li><b>Firebase 而不是自己架後端：</b>期末專題時間有限；Firestore 提供即時同步、離線快取、權限規則，一個人就能完成雙端同步。</li>
+<li><b>不用 Room：</b>Firestore 本身會把資料快取在手機，沒網路時可讀可寫、恢復連線自動上傳；再做一份 Room 會有兩份資料要同步，容易出錯。只有「鬧鐘排程」這種本機才需要的資料放在 SharedPreferences（LocalStore）。</li>
+</ul></div>
+</section>
+
+<!-- ============ 3 ============ -->
+<section class="flow">
+<h2><span class="n">3</span>系統架構</h2>
+<img class="img" src="../architecture.png">
+<p><b>三個部分：</b>長輩手機、家人手機是同一個 App（依身分顯示不同畫面）；中間是 Firebase。兩支手機<b>不直接連線</b>，都透過 Firestore 交換資料。</p>
+<ul>
+<li><b>即時同步：</b>畫面上的資料用 Firestore 的 <code>addSnapshotListener</code> 監聽，任何一邊寫入，另一邊約 1 秒內更新。</li>
+<li><b>本機鬧鐘：</b>吃藥與回診提醒由長輩手機的 AlarmManager 負責，<b>不依賴網路或伺服器推播</b>。</li>
+<li><b>背景檢查：</b>App 沒開著時，WorkManager 每 15 分鐘檢查一次，負責家人端通知與長輩端資料同步。</li>
+<li><b>AI：</b>透過 Firebase AI Logic 呼叫 Gemini，App 內沒有 API 金鑰；App Check 確認呼叫者是真的 App。</li>
+</ul>
+<img class="img" src="../flow.png">
+<p class="small">上圖：核心流程（家人新增藥品 → 長輩手機排鬧鐘 → 響鈴 → 打卡 → 家人即時看到；逾時 30 分鐘通知家人）。</p>
+</section>
+
+<!-- ============ 4 ============ -->
+<section class="flow">
+<h2><span class="n">4</span>程式結構與分層</h2>
+<pre>app/src/main/java/com/example/healthapp/
+├─ HealthApp.kt            <span class="c">Application：建立通知頻道、安裝 App Check</span>
+├─ MainActivity.kt         <span class="c">唯一的 Activity；依 Route 顯示畫面</span>
+├─ AppViewModel.kt         <span class="c">身分／配對狀態機（Route）、字體大小</span>
+├─ data/
+│  ├─ Models.kt            <span class="c">資料類別：ElderProfile、Medication、DoseLog、MorningCard…、FlowerRules</span>
+│  ├─ Repository.kt        <span class="c">所有 Firebase 讀寫（object Repo）</span>
+│  ├─ DoseSlots.kt         <span class="c">把藥品＋紀錄合成「時段」並判斷狀態</span>
+│  ├─ LocalStore.kt        <span class="c">本機設定（身分、鬧鐘排程、已通知紀錄）</span>
+│  └─ HealthTopics.kt      <span class="c">內建衛教內容與常用電話</span>
+├─ reminder/
+│  ├─ ReminderScheduler.kt <span class="c">AlarmManager 排程（吃藥、再提醒、回診）</span>
+│  ├─ Receivers.kt         <span class="c">AlarmReceiver、TakeMedReceiver、BootReceiver</span>
+│  ├─ Notifications.kt     <span class="c">4 個通知頻道與通知樣式</span>
+│  └─ SyncWorker.kt        <span class="c">WorkManager 背景同步與家人通知</span>
+├─ scan/
+│  ├─ DrugBagScanner.kt    <span class="c">ML Kit 中文 OCR、拍照檔案 Uri</span>
+│  ├─ DrugBagParser.kt     <span class="c">沒有 AI 時的規則解析（Regex）</span>
+│  └─ AiHelper.kt          <span class="c">Gemini：整理藥袋欄位、白話說明、錯誤訊息轉白話</span>
+├─ ads/RewardedAds.kt      <span class="c">AdMob 獎勵廣告載入與播放</span>
+└─ ui/
+   ├─ theme/Theme.kt       <span class="c">顏色、字體（粉圓、明體）、字級縮放</span>
+   ├─ components/          <span class="c">Clay 黏土元件、AppIcons 圖示、Speaker（TTS）</span>
+   ├─ onboarding/          <span class="c">選身分、配對碼畫面</span>
+   ├─ elder/               <span class="c">長輩端：分頁、首頁、ViewModel</span>
+   ├─ family/              <span class="c">家人端：首頁、藥品、回診、設定、ViewModel（NavHost）</span>
+   └─ cards/               <span class="c">早安圖：繪圖、編輯、檔案、家人端顯示、看廣告拿花</span>
+src/debug/…/AppCheckSetup.kt    <span class="c">測試版：App Check 偵錯權杖</span>
+src/release/…/AppCheckSetup.kt  <span class="c">正式版：Play Integrity</span></pre>
+
+<h3><span class="n">4.1</span>分層方式（MVVM）</h3>
+<table>
+<tr><th style="width:20%">層</th><th>負責</th><th style="width:30%">例子</th></tr>
+<tr><td>UI（Composable）</td><td>只負責畫畫面、把使用者操作往上丟；不直接碰 Firebase</td><td><code>ElderCardsContent</code>、<code>ClayButton</code></td></tr>
+<tr><td>ViewModel</td><td>把多個資料流 <code>combine</code> 成一個畫面狀態（<code>StateFlow&lt;ElderUi&gt;</code>），處理按鈕動作</td><td><code>ElderViewModel</code>、<code>FamilyViewModel</code></td></tr>
+<tr><td>Repository</td><td>封裝所有 Firestore 讀寫、轉換資料格式</td><td><code>Repo.checkInSlot()</code></td></tr>
+<tr><td>系統服務</td><td>鬧鐘、通知、背景工作、OCR、AI、廣告</td><td><code>ReminderScheduler</code>、<code>AiHelper</code></td></tr>
+</table>
+<p><b>畫面切換：</b>最外層用 <code>sealed class Route</code>（Loading／Welcome／ElderPairing／ElderHome／FamilyPairing／FamilyHome／Error）當狀態機，<code>MainActivity</code> 用 <code>when(route)</code> 決定顯示哪個畫面；家人端內部頁面（首頁、藥品、編輯、回診）用 Navigation Compose 的 <code>NavHost</code>。</p>
+<p><b>為了預覽與測試：</b>每個畫面拆成「有狀態的 Screen」和「純顯示的 Content」，Content 只吃參數，因此可以用 <code>@Preview</code> 和 Robolectric 截圖測試，不需要連 Firebase。</p>
+<pre><span class="c">// ElderViewModel：把 5 個資料流合成一個畫面狀態</span>
+val ui: StateFlow&lt;ElderUi&gt; = combine(profile, meds, todayLogs, Repo.cheersFlow(elderId), clock) {
+    profile, medList, logs, cheers, now -&gt;
+    ElderUi(profile = profile, slots = buildSlots(medList, logs, now.toLocalTime()), …)
+}.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), ElderUi())</pre>
+</section>
+
+<!-- ============ 5 ============ -->
+<section class="flow">
+<h2><span class="n">5</span>資料設計（Firestore）與權限</h2>
+<pre>users/{uid}                  <span class="c">role（ELDER／FAMILY）、elderId、name</span>
+pairing_codes/{6位數}         <span class="c">elderId、expiresAt（30 分鐘後）</span>
+elders/{elderId}             <span class="c">長輩資料（elderId = 長輩的匿名 uid）</span>
+  name, streakDays, lastFullDay            <span class="c">名稱、連續天數</span>
+  fontScale, showAppointments, showHealth, showHelpLines  <span class="c">家人遠端設定</span>
+  flowers, unlockedBgs, lastFreeCardDate, cardsMade       <span class="c">花朵與早安圖</span>
+  adRewardDate, adRewardCount              <span class="c">今天看廣告次數</span>
+  ├─ members/{uid}          <span class="c">已配對的家人（code、name、joinedAt）</span>
+  ├─ medications/{id}       <span class="c">name、dosage、note、times[]、active、aiSummary</span>
+  ├─ logs/{日期_時間_藥ID}    <span class="c">date、time、medId、medName、status、takenAt</span>
+  ├─ appointments/{id}      <span class="c">回診／領藥：類型、日期時間、地點、備註</span>
+  ├─ cheers/{id}            <span class="c">家人鼓勵：fromName、sticker、message、createdAt</span>
+  └─ cards/{id}             <span class="c">早安圖參數：background、greeting、sticker、font、color、size、position、liked</span></pre>
+<div class="box why"><ul>
+<li><b>以長輩為中心：</b>所有資料放在 <code>elders/{elderId}</code> 底下，家人只要知道 elderId 就能讀到同一份資料；權限規則也只要檢查「是不是這位長輩的家人」。</li>
+<li><b>服藥紀錄 ID 固定：</b><code>2027-01-02_08:00_medId</code>。長輩不小心按兩次、或通知和 App 內各按一次，寫入的是同一份文件，不會重複記錄（冪等）。</li>
+<li><b>早安圖只存參數：</b>不上傳圖片，家人手機拿到參數後用同一段程式重畫，省流量也不需要 Cloud Storage。</li>
+<li><b>花朵用 <code>FieldValue.increment()</code>：</b>由伺服器做加減，兩支手機同時寫入也不會互相覆蓋。</li>
+</ul></div>
+<h3><span class="n">5.1</span>Security Rules（節錄）</h3>
+<pre>function isElder(elderId)  { return request.auth.uid == elderId; }
+function isMember(elderId) {
+  return exists(/databases/$(database)/documents/elders/$(elderId)/members/$(request.auth.uid));
+}
+match /elders/{elderId} {
+  allow read, write: if canAccess(elderId);        <span class="c">// 本人或已配對的家人</span>
+  match /members/{memberUid} {
+    allow create: if memberUid == request.auth.uid  <span class="c">// 只能把「自己」加入</span>
+      &amp;&amp; get(…/pairing_codes/$(request.resource.data.code)).data.elderId == elderId
+      &amp;&amp; get(…/pairing_codes/$(request.resource.data.code)).data.expiresAt &gt; request.time;
+  }
+  match /{sub}/{docId} { allow read, write: if canAccess(elderId); }
+}
+match /pairing_codes/{code} {
+  allow get: if signedIn();          <span class="c">// 只能用完整號碼查單筆，不能列出全部</span>
+  allow create: if request.resource.data.elderId == request.auth.uid;
+}</pre>
+<p>重點：家人要加入 <code>members</code>，<b>必須同時持有有效（未過期）的配對碼</b>，而且規則在伺服器端檢查，改 App 也繞不過去。配對碼只允許 <code>get</code> 不允許 <code>list</code>，無法列舉別人的號碼。</p>
+</section>
+
+<!-- ============ 6 ============ -->
+<section class="flow">
+<h2><span class="n">6</span>身分與配對</h2>
+<h3><span class="n">6.1</span>匿名登入</h3>
+<p>第一次開啟時呼叫 <code>FirebaseAuth.signInAnonymously()</code>，取得一個匿名 uid。長輩<b>不需要 Google 帳號、Email 或密碼</b>，也不用在 Firebase 設定 SHA-1 憑證。身分（ELDER／FAMILY）存在本機 LocalStore 與 Firestore <code>users/{uid}</code>。長輩的 elderId 就是他自己的 uid。</p>
+<h3><span class="n">6.2</span>配對碼流程</h3>
+<ol>
+<li>長輩端 <code>createPairingCode()</code>：產生 100000–999999 的亂數，寫入 <code>pairing_codes/{code}</code>，內容是 elderId 與 30 分鐘後的到期時間。</li>
+<li><b>避免撞號：</b>如果這個號碼已被別人使用，寫入會變成「更新別人的文件」而被規則拒絕（PERMISSION_DENIED），程式就換一組重試，最多 6 次。</li>
+<li>家人端 <code>joinWithCode()</code>：用 <code>Source.SERVER</code> 讀配對碼（不用快取，確保是最新），檢查存在與到期 → 把自己寫入 <code>members/{uid}</code> → 寫入自己的 <code>users/{uid}</code>（role=FAMILY、elderId）。</li>
+<li>長輩手機監聽 <code>members</code>，畫面即時顯示「已連結：○○」，長輩按「開始使用」進入首頁。</li>
+</ol>
+<pre>suspend fun createPairingCode(elderId: String): String {
+    repeat(6) {
+        val code = Random.nextInt(100_000, 1_000_000).toString()
+        val data = mapOf("elderId" to elderId,
+            "expiresAt" to Timestamp(Date(System.currentTimeMillis() + 30 * 60 * 1000L)))
+        try { db.collection("pairing_codes").document(code).set(data).await(); return code }
+        catch (e: FirebaseFirestoreException) {
+            if (e.code != FirebaseFirestoreException.Code.PERMISSION_DENIED) throw e  <span class="c">// 撞號才重試</span>
+        }
+    }
+    error("無法產生配對碼，請再試一次")
+}</pre>
+<div class="box why">6 位數字長輩唸得出來、家人打得進去；30 分鐘到期＋規則只能 get 單筆，兼顧方便與安全。比 QR Code 好的地方是：家人不在旁邊時，也能透過電話唸號碼完成配對。</div>
+
+<!-- ============ 7 ============ -->
+<h2 style="margin-top:16px"><span class="n">7</span>吃藥提醒（鬧鐘與通知）</h2>
+<h3><span class="n">7.1</span>從藥品到「時段」</h3>
+<p>同一個時間要吃的多種藥，合併成一個「時段」（<code>DoseSlot</code>），長輩只要按一次。<code>buildSlots()</code> 依目前時間判斷狀態：</p>
+<table><tr><th>狀態</th><th>條件</th></tr>
+<tr><td>UPCOMING 還沒到</td><td>距離提醒時間超過 30 分鐘</td></tr>
+<tr><td>DUE 現在要吃</td><td>提醒時間前 30 分鐘 ～ 後 30 分鐘</td></tr>
+<tr><td>MISSED 忘了吃</td><td>超過提醒時間 30 分鐘仍未打卡（家人會收到通知）</td></tr>
+<tr><td>DONE 已吃</td><td>這個時段的藥都有 TAKEN 紀錄</td></tr></table>
+<h3><span class="n">7.2</span>排鬧鐘</h3>
+<p>長輩手機收到藥品變動（App 開著時即時監聽；沒開時由 SyncWorker 每 15 分鐘同步）→ <code>ReminderScheduler.sync()</code> 把時段存進 LocalStore，再 <code>scheduleAll()</code> 取消舊鬧鐘、排新的。</p>
+<pre><span class="c">// setAlarmClock：系統層級的「鬧鐘」，最準時，不會被省電（Doze）延後</span>
+val canExact = Build.VERSION.SDK_INT &lt; Build.VERSION_CODES.S || am.canScheduleExactAlarms()
+when {
+    canExact &amp;&amp; action == ACTION_REMIND -&gt; am.setAlarmClock(AlarmManager.AlarmClockInfo(triggerAt, show), pi)
+    canExact -&gt; am.setExactAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, triggerAt, pi)
+    else     -&gt; am.setAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, triggerAt, pi)   <span class="c">// 沒權限時的退路</span>
+}
+<span class="c">// requestCode = 時間數字（08:00 → 800）；再提醒 +10000，回診 50000+，彼此不衝突</span></pre>
+<h3><span class="n">7.3</span>鬧鐘響了之後（AlarmReceiver）</h3>
+<ol>
+<li><b>先排明天同一時間</b>（每天重複，用一次性鬧鐘接力，比 setRepeating 準）。</li>
+<li>顯示高優先通知：藥名、劑量、叮嚀，附「我吃好了」按鈕；App 內同時語音唸出。</li>
+<li>排 15 分鐘後的「再提醒」：時間到時用 <code>goAsync()</code> 在背景查 Firestore，<b>還沒吃才再提醒</b>。</li>
+</ol>
+<h3><span class="n">7.4</span>通知上直接打卡（TakeMedReceiver）</h3>
+<p>通知按鈕是一個 <code>PendingIntent</code>，送到 TakeMedReceiver：取消通知與再提醒 → 在背景（<code>goAsync()</code>＋協程，8 秒逾時）呼叫 <code>Repo.checkInSlot()</code>。<b>不用打開 App 就能完成打卡。</b></p>
+<h3><span class="n">7.5</span>重開機（BootReceiver）與權限</h3>
+<p>手機重開機、App 更新、使用者改時間或時區後，系統會清掉鬧鐘；BootReceiver 收到 <code>BOOT_COMPLETED</code>、<code>MY_PACKAGE_REPLACED</code>、<code>TIME_SET</code>、<code>TIMEZONE_CHANGED</code> 廣播後，依 LocalStore 的排程全部重設。</p>
+<table><tr><th style="width:38%">權限</th><th>用途</th></tr>
+<tr><td>POST_NOTIFICATIONS</td><td>Android 13+ 顯示通知（第一次進長輩首頁時詢問）</td></tr>
+<tr><td>USE_EXACT_ALARM</td><td>Android 13+ 精準鬧鐘（鬧鐘／提醒類 App 安裝即允許）</td></tr>
+<tr><td>SCHEDULE_EXACT_ALARM（≤ API 32）</td><td>Android 12 的精準鬧鐘</td></tr>
+<tr><td>RECEIVE_BOOT_COMPLETED、VIBRATE、INTERNET</td><td>開機重設、震動、連 Firebase</td></tr></table>
+<p>通知頻道（Android 8+）：吃藥提醒、長輩服藥狀況、家人的鼓勵、回診與領藥提醒，共 4 個，使用者可分別調整。</p>
+</section>
+
+<!-- ============ 8 ============ -->
+<section class="flow">
+<h2><span class="n">8</span>打卡、花朵與連續天數</h2>
+<pre>suspend fun checkInSlot(elderId, date, time, meds, expectedDoses): Int {
+    val already = getLogs(elderId, date).filter { it.time == time }.map { it.medId }.toSet()
+    val fresh = meds.filter { it.first !in already }               <span class="c">// 這次才新吃的</span>
+    val batch = db.batch()
+    meds.forEach { (id, name) -&gt;
+        batch.set(logs(elderId).document(DoseLog.docId(date, time, id)),   <span class="c">// 固定 ID → 冪等</span>
+            mapOf("date" to date, "time" to time, "medId" to id, "medName" to name,
+                  "status" to "TAKEN", "takenAt" to now))
+    }
+    batch.commit().awaitQuick()                                  <span class="c">// 最多等 4 秒，離線時先存手機</span>
+    var earned = if (fresh.isNotEmpty() &amp;&amp; isOnTime(date, time)) FlowerRules.ON_TIME else 0
+    earned += updateStreak(elderId, date, expectedDoses)         <span class="c">// 全天吃完 +2、每滿 7 天 +5</span>
+    if (earned &gt; 0) elder(elderId).set(mapOf("flowers" to FieldValue.increment(earned.toLong())), merge())
+    return earned
+}</pre>
+<table><tr><th>規則（FlowerRules）</th><th style="width:14%">花</th><th>判斷方式</th></tr>
+<tr><td>按時吃藥</td><td>+1</td><td>打卡時間與提醒時間相差 ≤ 30 分鐘（<code>isOnTime</code>）</td></tr>
+<tr><td>一天的藥全部吃完</td><td>+2</td><td>今天 TAKEN 筆數 ≥ 應吃次數，且今天還沒算過（<code>lastFullDay</code>）</td></tr>
+<tr><td>連續 7 天</td><td>+5</td><td>昨天也全部吃完 → streakDays+1；每逢 7 的倍數加碼</td></tr>
+<tr><td>看一段獎勵廣告</td><td>+1</td><td>每日上限（展示版 10、正式建議 2），見第 13 章</td></tr>
+<tr><td>早安圖</td><td>−2</td><td>每天第 1 張免費（<code>lastFreeCardDate</code>），之後每張 2 朵</td></tr>
+<tr><td>解鎖背景</td><td>−5／−8</td><td>荷花池、星空 5 朵；喜氣 8 朵（<code>arrayUnion</code> 記錄已解鎖）</td></tr></table>
+<div class="box why"><b>晚吃不給花，但永遠不扣花</b>：懲罰會讓長輩有挫折感而放棄使用；只做正向獎勵。打卡先寫紀錄、再算花，就算算花失敗，服藥紀錄也不會遺失。</div>
+
+<!-- ============ 9 ============ -->
+<h2 style="margin-top:16px"><span class="n">9</span>家人端即時同步與背景通知</h2>
+<h3><span class="n">9.1</span>App 開著：即時監聽</h3>
+<p>Repository 把 Firestore 的 <code>addSnapshotListener</code> 包成 Kotlin <code>Flow</code>（<code>callbackFlow</code>＋<code>awaitClose</code> 移除監聽），ViewModel 再 <code>combine</code> 成畫面狀態。長輩一按「我吃好了」，家人畫面約 1 秒內變成已吃；早安圖、按讚鼓勵也是即時的。</p>
+<pre>private fun &lt;T&gt; Query.asFlow(map: (QuerySnapshot) -&gt; T): Flow&lt;T&gt; = callbackFlow {
+    val reg = addSnapshotListener { snap, _ -&gt; if (snap != null) trySend(map(snap)) }
+    awaitClose { reg.remove() }       <span class="c">// 畫面離開時自動取消監聽，避免浪費流量與記憶體洩漏</span>
+}</pre>
+<h3><span class="n">9.2</span>App 沒開：WorkManager 每 15 分鐘</h3>
+<table><tr><th style="width:18%">手機</th><th>SyncWorker 做的事</th></tr>
+<tr><td>長輩</td><td>重新讀藥品與回診 → 重設鬧鐘（家人改了時間也會生效）；有新的鼓勵就發通知</td></tr>
+<tr><td>家人</td><td>某時段已吃 → 通知「已經吃藥了 ✔」；超過 30 分鐘沒吃 → 通知「還沒吃，要不要打個電話？」；長輩今天做了早安圖 → 通知</td></tr></table>
+<p>用 <code>enqueueUniquePeriodicWork(KEEP)</code> 確保只排一份；每則通知用「類型_日期_時間」當 key 記在 LocalStore，<b>同一件事只通知一次</b>。</p>
+<div class="box why">15 分鐘是 WorkManager 週期工作的最小間隔。真正即時的推播需要 FCM＋伺服器（Cloud Functions，需付費方案）；本專案以「不架伺服器、免費方案」為前提，家人端通知最多延遲 15 分鐘，App 內則是即時的。這是已知取捨，未來可改用 FCM。</div>
+
+<!-- ============ 10 ============ -->
+<h2 style="margin-top:16px"><span class="n">10</span>回診／領藥提醒</h2>
+<p>家人在家人端新增回診（日期、時間、醫院科別、備註）。長輩手機監聽 appointments，<code>syncAppointments()</code> 為每一筆排兩個鬧鐘：<b>前一天晚上 7 點</b>、<b>當天 2 小時前</b>（已過去的時間不排）。requestCode 由 key 雜湊產生（50000 起），變動時先取消舊的再重排。長輩端「看醫生」分頁會標示「今天」「明天」。</p>
+</section>
+
+<!-- ============ 11 ============ -->
+<section class="flow">
+<h2><span class="n">11</span>拍藥袋：OCR＋AI</h2>
+<h3><span class="n">11.1</span>流程</h3>
+<ol>
+<li><b>拍照／選圖：</b>用系統相機（<code>ActivityResultContracts.TakePicture</code>，照片存到 FileProvider 的 cache 目錄）或相簿（PickVisualMedia）。用系統相機所以 <b>App 不需要相機權限</b>。</li>
+<li><b>裝置端 OCR：</b>ML Kit <code>TextRecognition</code> ＋ <code>ChineseTextRecognizerOptions</code>，模型打包在 App 內，<b>照片不上傳、沒網路也能辨識</b>。</li>
+<li><b>AI 整理：</b>把辨識出的文字交給 Gemini，要求只輸出 JSON：藥名、劑量、叮嚀、一天幾次、睡前與否。</li>
+<li><b>備援：</b>AI 失敗（沒網路、逾時、額度）時改用 <code>DrugBagParser</code> 規則解析，畫面標示「內建規則辨識，這次沒有用到 AI」。</li>
+<li><b>家人確認：</b>結果只是「填入表單」，家人檢查修改後才儲存。</li>
+</ol>
+<pre><span class="c">// FamilyScreens.kt（節錄）</span>
+val text  = DrugBagScanner.recognize(context, uri)      <span class="c">// ML Kit OCR</span>
+val ai    = AiHelper.extractFromDrugBag(text)           <span class="c">// Gemini，失敗回傳 null</span>
+val draft = ai ?: DrugBagParser.parse(text)             <span class="c">// 備援：規則解析</span></pre>
+<h3><span class="n">11.2</span>規則解析（DrugBagParser）</h3>
+<p>先正規化（全形數字、全形冒號、全形空白轉成半形），再用 Regex 找「藥名：」「品名：」等欄位、含 mg／錠／膠囊的劑量行、「一日三次」「每日 2 次」「睡前」等頻率字樣；次數轉成預設時間：1 次 08:00、2 次 08:00／18:00、3 次 08:00／12:00／18:00、4 次再加 21:00，睡前 21:00。有單元測試（DrugBagParserTest）。</p>
+<h3><span class="n">11.3</span>Gemini 呼叫方式</h3>
+<pre>object AiHelper {
+    const val MODEL = "gemini-3.5-flash-lite"            <span class="c">// 快、便宜，適合短文字整理</span>
+    private val jsonModel by lazy {
+        Firebase.ai(backend = GenerativeBackend.googleAI())
+            .generativeModel(MODEL, generationConfig = generationConfig {
+                responseMimeType = "application/json" })    <span class="c">// 強制輸出 JSON</span>
+    }
+}</pre>
+<h3><span class="n">11.4</span>AI 白話說明與「防亂編」</h3>
+<p>家人按「用 AI 幫我寫」，Gemini 以「謹慎的台灣藥師」角色，用 60 字內口語說明用途與一個注意事項。為了避免 AI 對不存在的藥名編造內容（實測輸入「Brunch」時曾發生），要求 AI 先回報是否認得：</p>
+<pre><span class="c">// 提示詞重點：像「測試」「Brunch」這種一般詞語、食物、亂打的字都算認不出來，recognized 必須是 false
+// 只輸出 JSON：{"recognized":true/false,"identified":"中文名與主成分","summary":"給長輩的說明"}</span>
+val o = JSONObject(raw)
+if (!o.optBoolean("recognized", false) || summary.isBlank()) {
+    throw AiException("AI 認不出「$name」是什麼藥，所以沒有幫您寫。請照藥袋上的藥名輸入後再試一次。")
+}</pre>
+<ul>
+<li>不做診斷、不建議改劑量；說明由家人確認後才存進 <code>aiSummary</code>，長輩在「我的藥」可看、可聽。</li>
+<li><code>AiHelper.explain()</code> 把錯誤（逾時、App Check、額度、模型停用、網路）轉成白話提示，方便除錯。</li>
+</ul>
+<div class="box why"><b>為什麼 OCR 在手機、整理用雲端 AI？</b>OCR 在裝置端：快、離線、不上傳照片（隱私）。但藥袋格式每家醫院不同、OCR 會夾雜條碼數字和電話等雜訊，規則很難寫完整，所以交給語言模型做「理解與整理」，規則解析當備援。<b>為什麼不用條碼？</b>台灣藥袋沒有統一的藥品條碼。</div>
+</section>
+
+<!-- ============ 12 ============ -->
+<section class="flow">
+<h2><span class="n">12</span>早安圖編輯器</h2>
+<h3><span class="n">12.1</span>繪圖</h3>
+<ul>
+<li><b>背景全部用程式畫：</b>Compose <code>Canvas</code> 畫漸層、太陽、雲、山、荷花、星星等（日出、藍天、花開、荷花池、星空、喜氣），另可用相簿照片（讀 EXIF 自動轉正）。不需要圖片素材、沒有版權問題。</li>
+<li><b>文字：</b>「描邊＋填色」兩層繪製（<code>OutlinedText</code>），在任何背景上都清楚；顏色可選單色、彩虹（<code>Brush.linearGradient</code>）、金色漸層；字體可選粉圓、思源宋體 Black（明體風格，子集化 2.7 MB）、黑體；大小 S／M／L、位置上／中／下。</li>
+<li><b>自動縮字：</b><code>size = min(基準 × 倍率, 0.92 ÷ 字數)</code>，長句子也不會超出畫面。</li>
+</ul>
+<h3><span class="n">12.2</span>輸出圖片與分享</h3>
+<ol>
+<li>Compose 的 <code>GraphicsLayer</code> 錄下繪圖指令 → <code>toImageBitmap()</code> 轉成點陣圖。</li>
+<li>轉成 JPEG 存在 App 內部 <code>files/cards/</code>（保留最近 30 張，可免費再分享）。</li>
+<li>用 <code>MediaStore</code> 存到相簿「Pictures/早安康」（Android 10+ 不需要儲存權限）。</li>
+<li>用 <code>FileProvider</code> 產生 content:// 網址，<code>Intent.ACTION_SEND</code>＋<code>ClipData</code>＋讀取權限旗標，分享到 LINE 等 App。</li>
+<li>雲端 <code>cards</code> 只存參數，扣花與「今天已免費」在同一個 batch 寫入。</li>
+</ol>
+<div class="box warn"><b>實際遇到的 Bug：分享到 LINE 是空白圖。</b>原因：預覽卡片在 <code>LazyColumn</code> 裡，長輩往下捲到「完成並分享」按鈕時，預覽項目已被回收，GraphicsLayer 錄不到內容。<br>
+<b>解法：</b>另外放一個隱形的 <code>ShareRenderTarget</code>：內容固定以 1080×1080 像素量測、版面只佔 1×1（0×0 會被系統跳過不畫），只錄進 layer、不畫到螢幕上。再把硬體點陣圖（HARDWARE）轉成 ARGB 並鋪白底後存 JPEG。用 Robolectric 測試確認輸出不是空白。</div>
+<pre>@Composable fun ShareRenderTarget(layer: GraphicsLayer, content: @Composable () -&gt; Unit) {
+    Box(Modifier
+        .layout { m, _ -&gt;
+            val p = m.measure(Constraints.fixed(SHARE_SIZE_PX, SHARE_SIZE_PX))  <span class="c">// 1080×1080</span>
+            layout(1, 1) { p.place(0, 0) }                                      <span class="c">// 幾乎不佔版面</span>
+        }
+        .drawWithContent { layer.record { this@drawWithContent.drawContent() } }  <span class="c">// 只錄不畫</span>
+    ) { content() }
+}</pre>
+<h3><span class="n">12.3</span>家人端</h3>
+<p>家人首頁即時顯示最新一張（用參數重畫），按讚時把 <code>liked</code> 設為 true，並送出一則鼓勵「好喜歡您的早安圖！」，長輩手機會跳出並唸出來。</p>
+
+<!-- ============ 13 ============ -->
+<h2 style="margin-top:16px"><span class="n">13</span>AdMob 獎勵廣告</h2>
+<table><tr><th style="width:26%">設計</th><th>做法</th></tr>
+<tr><td>放在哪裡</td><td><b>只有</b>長輩端早安圖頁的「取得更多花朵」；不放橫幅、不放插頁式廣告；家人端完全沒有廣告</td></tr>
+<tr><td>廣告格式</td><td>Rewarded Ad（獎勵廣告）：使用者主動選擇觀看，看完才給獎勵</td></tr>
+<tr><td>看之前</td><td>確認對話框：約 15–30 秒、看完按 ✕ 回來、中途離開不扣花、不用點廣告內容；大按鈕</td></tr>
+<tr><td>載入時機</td><td>按下確認後才載入（平常不在背景載入）；15 秒沒載好自動放棄並提示</td></tr>
+<tr><td>內容限制</td><td><code>setMaxAdContentRating(MAX_AD_CONTENT_RATING_G)</code> 只接受普遍級</td></tr>
+<tr><td>測試 ID</td><td>App ID <code>ca-app-pub-3940256099942544~3347511713</code>；獎勵廣告 <code>…/5224354917</code>（Google 官方測試用，與課程教學一致）</td></tr>
+<tr><td>防重複給花</td><td><code>Repo.rewardAdFlower()</code> 用 Firestore <b>交易（transaction）</b>：讀今天次數 → 未達上限才 +1 並記錄；連按也不會超過上限</td></tr></table>
+<pre>RewardedAd.load(context, AD_UNIT_ID, AdRequest.Builder().build(), object : RewardedAdLoadCallback() {
+    override fun onAdLoaded(ad: RewardedAd) = onLoaded(ad)
+    override fun onAdFailedToLoad(error: LoadAdError) = onFailed(error.message)
+})
+ad.fullScreenContentCallback = object : FullScreenContentCallback() {
+    override fun onAdDismissedFullScreenContent() = finish()   <span class="c">// 關掉時回報有沒有看完</span>
+}
+ad.show(activity) { rewarded = true }                          <span class="c">// OnUserEarnedRewardListener</span></pre>
+<div class="box why">健康 App 不應在吃藥、看醫生時被廣告打斷。獎勵廣告是「使用者自己要的」，每日上限與「吃藥拿到的花比較多」確保不會取代按時吃藥的動機。</div>
+</section>
+
+<!-- ============ 14 ============ -->
+<section class="flow">
+<h2><span class="n">14</span>介面設計系統與無障礙</h2>
+<ul>
+<li><b>黏土風元件（Clay.kt）：</b><code>ClayButton</code>、<code>ClayCard</code>、<code>ClayChip</code> 用多層陰影與漸層做出立體感，按下時縮小到 95%（<code>animateFloatAsState</code>）。長輩一看就知道「可以按」。</li>
+<li><b>大小：</b>主要按鈕最小 60–80dp 高；字級用 Material 3 typography 並整體放大。</li>
+<li><b>字級縮放：</b><code>HealthTheme</code> 用 <code>CompositionLocalProvider(LocalDensity provides Density(density, fontScale × 倍率))</code> 改變整個 App 的字級。家人在自己手機改 <code>fontScale</code> → 寫入 Firestore → 長輩手機監聽後套用，<b>長輩不用自己找設定</b>。</li>
+<li><b>字體：</b>jf open 粉圓（SIL OFL 授權），親切好讀。</li>
+<li><b>圖示：</b>統一用 Material Rounded 圖示放在彩色圓角底座上，並一律搭配文字；emoji 只留在有情感的地方（貼圖、早安圖）。</li>
+<li><b>語音：</b>Android <code>TextToSpeech</code>、<code>Locale.TAIWAN</code>；藥名、早安句子、鼓勵都可以唸出來。</li>
+<li><b>避免誤觸：</b>「常用電話」「看醫生」「健康」分頁可由家人遠端開關。</li>
+</ul>
+
+<!-- ============ 15 ============ -->
+<h2 style="margin-top:16px"><span class="n">15</span>資安與隱私</h2>
+<table><tr><th style="width:28%">風險</th><th>處理方式</th></tr>
+<tr><td>別人讀到長輩資料</td><td>Security Rules：只有長輩本人與持有效配對碼加入的家人能讀寫；配對碼 30 分鐘到期、不能列舉</td></tr>
+<tr><td>API 金鑰外洩</td><td>倉庫是公開的：<code>google-services.json</code> 列入 .gitignore；Gemini 透過 Firebase AI Logic 呼叫，App 內沒有 Gemini 金鑰</td></tr>
+<tr><td>AI 被盜用、刷額度</td><td>App Check：測試版用偵錯權杖（debug 原始碼集），正式版用 Play Integrity（release 原始碼集）；AI Logic 啟用強制驗證</td></tr>
+<tr><td>藥袋照片隱私</td><td>OCR 在手機上做，照片不上傳；送給 AI 的只有辨識出的文字</td></tr>
+<tr><td>個人資料最小化</td><td>匿名登入，不收集 Email、電話、帳號；名稱只是稱呼</td></tr>
+<tr><td>檔案分享</td><td>FileProvider 只開放 <code>cache/photos</code> 與 <code>files/cards</code> 兩個目錄，且只給暫時讀取權限</td></tr>
+<tr><td>廣告</td><td>只在一處、使用者主動、普遍級；開發中用官方測試 ID（避免無效流量違規）</td></tr></table>
+
+<!-- ============ 16 ============ -->
+<h2 style="margin-top:16px"><span class="n">16</span>測試與驗證</h2>
+<ul>
+<li><b>單元測試：</b>DrugBagParserTest（藥名、劑量、頻率、睡前的解析）。</li>
+<li><b>畫面截圖測試：</b>用 Robolectric 在電腦上渲染各畫面並截圖（文件中的截圖都由此產生），確認排版、換行、字級。</li>
+<li><b>分享圖測試：</b>ShareCaptureTest 確認輸出的 1080×1080 圖片有實際內容（非空白）。</li>
+<li><b>實機測試：</b>Realme（長輩端）＋ Galaxy A71（家人端）兩支手機，逐項測試配對、鬧鐘、通知打卡、即時同步、OCR、AI、早安圖分享 LINE、廣告。</li>
+<li><b>版本管理：</b>每次更新開新分支（<code>ver.日期</code>），實機測試通過才合併到 main。</li>
+</ul>
+</section>
+
+<!-- ============ 17 ============ -->
+<section class="flow">
+<h2><span class="n">17</span>開發中遇到的問題</h2>
+<table><tr><th style="width:24%">問題</th><th style="width:30%">原因</th><th>解法</th></tr>
+<tr><td>分享到 LINE 是空白圖</td><td>預覽在 LazyColumn 中被回收，GraphicsLayer 錄不到</td><td>隱形的 1080×1080 ShareRenderTarget 專門錄分享圖（12.2）</td></tr>
+<tr><td>AI 回「App Check token is invalid」</td><td>Console 開了強制驗證，但 App 沒送 App Check 權杖</td><td>加入 App Check；偵錯權杖可在家人端設定頁複製，到 Console 註冊</td></tr>
+<tr><td>AI 幫「Brunch」編出藥效</td><td>語言模型傾向「順著寫」</td><td>JSON 多一個 recognized，認不出就拒絕（11.4）</td></tr>
+<tr><td>藥名顯示被截斷（Liquid 只剩 L）</td><td>輸入欄單行</td><td>藥名、叮嚀改成可換行；提示詞保留劑型字樣</td></tr>
+<tr><td>Android 12+ 鬧鐘不準</td><td>精準鬧鐘權限變嚴格、省電模式延後</td><td>USE_EXACT_ALARM＋setAlarmClock，並保留非精準退路</td></tr>
+<tr><td>安裝到模擬器逾時</td><td>APK 含多種 CPU 架構、ML Kit 模型大</td><td>只保留 ARM 架構；改用實機測試</td></tr>
+<tr><td>AI 模型名稱停用</td><td>Gemini 模型更新汰換</td><td>模型名稱集中在 <code>AiHelper.MODEL</code>，錯誤訊息直接提示要更新</td></tr>
+<tr><td>健康 App 放廣告的疑慮</td><td>插頁廣告打斷長輩</td><td>只用長輩自選的獎勵廣告＋每日上限（13）</td></tr></table>
+
+<!-- ============ 18 ============ -->
+<h2 style="margin-top:16px"><span class="n">18</span>限制與未來發展</h2>
+<table><tr><th style="width:36%">目前限制</th><th>未來改善</th></tr>
+<tr><td>家人端背景通知最多延遲 15 分鐘</td><td>改用 FCM 推播＋Cloud Functions（需 Blaze 方案）</td></tr>
+<tr><td>一位家人帳號只連一位長輩</td><td>支援多位長輩、多位家人分工</td></tr>
+<tr><td>換手機時匿名帳號無法轉移</td><td>提供「綁定 Google 帳號」升級匿名帳號（Firebase 支援 linkWithCredential）</td></tr>
+<tr><td>尚未有真實長輩使用數據</td><td>已設計觀察任務與 SUS 問卷，邀請長輩試用</td></tr>
+<tr><td>廣告為測試 ID</td><td>上架 Google Play 時換正式 ID、每日上限改回 2</td></tr>
+<tr><td>花朵來源只有吃藥與廣告</td><td>家人「送花」；AI 依節日推薦早安句子；每週服藥摘要給家人</td></tr></table>
+</section>
+
+<!-- ============ 19 ============ -->
+<section class="sec">
+<h2><span class="n">19</span>技術問答速查</h2>
+<div class="box qa"><b>Q：沒有網路會怎樣？</b><br>鬧鐘排在長輩手機本機，照樣準時響；打卡寫入 Firestore 離線快取，連線後自動上傳。OCR 離線可用；AI 會改用規則解析。</div>
+<div class="box qa"><b>Q：兩支手機怎麼同步？為什麼這麼快？</b><br>都監聽同一份 Firestore 資料（snapshot listener），任何一方寫入，伺服器主動推給另一方，不需要輪詢。</div>
+<div class="box qa"><b>Q：怎麼確保鬧鐘準時？重開機呢？</b><br>用 <code>setAlarmClock</code>（系統鬧鐘等級，不受省電延後）；每次響完接力排明天；BootReceiver 在開機、更新、改時間後全部重設。</div>
+<div class="box qa"><b>Q：長輩按兩次「我吃好了」會記兩次嗎？</b><br>不會。紀錄文件 ID 是「日期_時間_藥」，第二次只是覆寫同一份；花也只在「這次才新吃」時給。</div>
+<div class="box qa"><b>Q：別人猜到配對碼怎麼辦？</b><br>號碼 30 分鐘過期；規則只允許用完整號碼讀單筆、不能列出；長輩手機可以看到已連結的家人名單。正式版可再加「長輩確認」步驟。</div>
+<div class="box qa"><b>Q：AI 說錯藥怎麼辦？</b><br>AI 只填表單與寫說明，一律由家人確認後才存；認不出的藥名直接拒絕；提示詞禁止診斷與劑量建議；App 也顯示這次有沒有用到 AI。</div>
+<div class="box qa"><b>Q：為什麼用 Gemini flash-lite？成本？</b><br>任務是短文字整理，不需要大型模型；flash-lite 回應快、便宜。目前使用 Gemini Developer API 的免費額度，用量可在 Firebase／Google Cloud Console 查看。</div>
+<div class="box qa"><b>Q：API 金鑰放哪裡？公開倉庫安全嗎？</b><br>App 內沒有 Gemini 金鑰，透過 Firebase AI Logic 由 Firebase 代為呼叫；google-services.json 不進倉庫；App Check 確保只有真的 App 能用。</div>
+<div class="box qa"><b>Q：為什麼不用 Room／SQLite？</b><br>Firestore 已內建離線快取；只有本機才需要的鬧鐘排程放 SharedPreferences。少一層就少一個同步錯誤的來源。</div>
+<div class="box qa"><b>Q：家人通知為什麼不是立刻？</b><br>App 開著時是即時的；背景通知用 WorkManager 每 15 分鐘（最小週期），因為不架伺服器。要即時需 FCM＋Cloud Functions（付費方案），列為未來改善。</div>
+<div class="box qa"><b>Q：早安圖為什麼不存圖片到雲端？</b><br>只存參數（背景、文字、字體、顏色…），家人手機重畫同一張圖；流量小，也不需要 Cloud Storage。分享時才在手機上輸出 1080×1080 JPEG。</div>
+<div class="box qa"><b>Q：課程教了哪些、用在哪？</b><br>Compose／Material 3（全部畫面）、ViewModel＋StateFlow（狀態）、Navigation（家人端頁面）、Intent 與 Activity Result（相機、相簿、撥號、分享）、Notification／BroadcastReceiver（通知打卡、開機）、AlarmManager／WorkManager（提醒、背景）、Firebase（登入、資料庫）、FileProvider／MediaStore（檔案）、AdMob（廣告）。</div>
+<div class="box qa"><b>Q：程式都是 AI 寫的嗎？</b><br>開發時有使用 AI 工具協助撰寫程式與文件；需求、功能取捨、介面決策、兩支實機的測試與問題回報由我負責。主要流程（配對、鬧鐘、打卡、同步、OCR＋AI、早安圖輸出、廣告）都能說明原理與程式位置。</div>
+<p class="small" style="margin-top:14px">名詞：<b>冪等</b>＝同一動作做一次或多次結果相同；<b>snapshot listener</b>＝資料變動時伺服器主動通知；<b>PendingIntent</b>＝交給系統「之後代為執行」的意圖；<b>Doze</b>＝Android 省電模式；<b>App Check</b>＝驗證請求來自正版 App 的 Firebase 服務。</p>
+</section>
+
+</body></html>
